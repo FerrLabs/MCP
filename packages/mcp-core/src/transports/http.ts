@@ -107,6 +107,8 @@ interface Session {
   transport: StreamableHTTPServerTransport;
   bearerHash: string;
   lastSeen: number;
+  /** Requests still open, SSE streams included. */
+  active: number;
 }
 
 class PayloadTooLargeError extends Error {
@@ -178,11 +180,13 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     positiveInt(process.env.FERRLABS_MCP_SESSION_TTL_MS) ??
     DEFAULT_SESSION_TTL_MS;
   const sessions = new Map<string, Session>();
+  // Sessions being created: counted against the cap before they are inserted.
+  let pendingInits = 0;
 
   function sweepIdleSessions(): void {
     const cutoff = Date.now() - sessionTtlMs;
     for (const [id, session] of sessions) {
-      if (session.lastSeen < cutoff) {
+      if (session.active === 0 && session.lastSeen < cutoff) {
         sessions.delete(id);
         session.transport.close().catch(() => undefined);
       }
@@ -225,7 +229,7 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
         ? undefined
         : (newSessionId: string) => {
             createdSessionId = newSessionId;
-            sessions.set(newSessionId, { transport, bearerHash, lastSeen: Date.now() });
+            sessions.set(newSessionId, { transport, bearerHash, lastSeen: Date.now(), active: 0 });
           },
     });
     transport.onclose = () => {
@@ -262,7 +266,6 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     }
 
     const sessionId = (req.headers['mcp-session-id'] as string | undefined) ?? undefined;
-    if (!stateless) sweepIdleSessions();
     const bearerHash = hashBearer(bearerToken);
     const session = sessionId ? sessions.get(sessionId) : undefined;
     // A session answers only to the bearer that created it; any other caller
@@ -273,9 +276,17 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
       sendSessionNotFound(res, sessionId);
       return;
     }
-    if (existing) existing.lastSeen = Date.now();
+    if (existing) {
+      existing.active += 1;
+      existing.lastSeen = Date.now();
+      res.once('close', () => {
+        existing.active -= 1;
+        existing.lastSeen = Date.now();
+      });
+    }
 
-    if (!existing && !stateless && sessions.size >= maxSessions) {
+    if (!existing && !stateless) sweepIdleSessions();
+    if (!existing && !stateless && sessions.size + pendingInits >= maxSessions) {
       res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '30' });
       res.end(
         JSON.stringify({
@@ -290,18 +301,24 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     // has to be torn down once the response is written. Left alone, every
     // request adds an McpServer and a transport that live until the process
     // does.
-    const { transport, disposable } = existing
-      ? { transport: existing.transport }
-      : await createTransport(bearerHash);
-
-    const body = await readJsonBody(req);
+    const counted = !existing && !stateless;
+    if (counted) pendingInits += 1;
     try {
-      await runWithAuthContext({ bearerToken }, () => transport.handleRequest(req, res, body));
-    } finally {
-      if (disposable) {
-        await disposable.transport.close().catch(() => undefined);
-        await disposable.server.close().catch(() => undefined);
+      const { transport, disposable } = existing
+        ? { transport: existing.transport }
+        : await createTransport(bearerHash);
+
+      const body = await readJsonBody(req);
+      try {
+        await runWithAuthContext({ bearerToken }, () => transport.handleRequest(req, res, body));
+      } finally {
+        if (disposable) {
+          await disposable.transport.close().catch(() => undefined);
+          await disposable.server.close().catch(() => undefined);
+        }
       }
+    } finally {
+      if (counted) pendingInits -= 1;
     }
   }
 

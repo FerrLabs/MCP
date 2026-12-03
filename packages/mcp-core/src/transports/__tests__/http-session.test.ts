@@ -183,4 +183,36 @@ describe('startHttpServer sessions and bearer parsing', () => {
     expect(stale.status).toBe(404);
     expect((await post(port, initialize)).status).toBe(200);
   });
+
+  it('does not evict a session that still has a request open', async () => {
+    const port = await start(false, { sessionTtlMs: 50 });
+    const first = await post(port, initialize);
+    expect(first.status).toBe(200);
+    // Hold a standalone SSE stream open past the TTL.
+    const stream = request({
+      host: '127.0.0.1',
+      port,
+      path: '/mcp',
+      method: 'GET',
+      headers: {
+        Host: 'mcp.ferrlabs.test',
+        Accept: 'text/event-stream',
+        Authorization: 'Bearer fl_ok',
+        'mcp-session-id': first.sessionId as string,
+      },
+    });
+    stream.on('error', () => undefined);
+    await new Promise<void>((resolve) => {
+      stream.on('response', () => resolve());
+      stream.end();
+    });
+    await new Promise((r) => setTimeout(r, 150));
+    const res = await post(
+      port,
+      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+      { Authorization: 'Bearer fl_ok', 'mcp-session-id': first.sessionId as string },
+    );
+    stream.destroy();
+    expect(res.status).toBe(200);
+  });
 });
