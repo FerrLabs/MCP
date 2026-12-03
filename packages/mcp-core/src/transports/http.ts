@@ -4,7 +4,7 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { runWithAuthContext } from '../auth/context.js';
@@ -12,6 +12,19 @@ import { createBearerValidator, type BearerValidator } from '../auth/validate.js
 import { isHostAllowed, resolvePublicEndpoint } from './http-host.js';
 
 const MAX_BODY_BYTES = 1_000_000;
+const DEFAULT_MAX_SESSIONS = 1000;
+const DEFAULT_SESSION_TTL_MS = 30 * 60 * 1000;
+
+function hashBearer(token: string | undefined): string {
+  return createHash('sha256')
+    .update(token ?? '')
+    .digest('hex');
+}
+
+function positiveInt(raw: string | undefined): number | undefined {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
 
 function extractBearer(req: IncomingMessage): string | undefined {
   const header = req.headers['authorization'];
@@ -84,6 +97,16 @@ export interface HttpServerOptions {
   authorizationServer?: string;
   validateBearer?: BearerValidator;
   scopes?: readonly string[];
+  /** Stateful mode: most live sessions at once. Default `FERRLABS_MCP_MAX_SESSIONS` or 1000. */
+  maxSessions?: number;
+  /** Stateful mode: idle time after which a session is closed. Default `FERRLABS_MCP_SESSION_TTL_MS` or 30 min. */
+  sessionTtlMs?: number;
+}
+
+interface Session {
+  transport: StreamableHTTPServerTransport;
+  bearerHash: string;
+  lastSeen: number;
 }
 
 class PayloadTooLargeError extends Error {
@@ -148,7 +171,23 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
   const authServer =
     opts.authorizationServer ?? process.env.FERRLABS_AUTH_URL ?? 'https://api.ferrlabs.com';
   const validateBearer = opts.validateBearer ?? createBearerValidator(authServer);
-  const transports = new Map<string, StreamableHTTPServerTransport>();
+  const maxSessions =
+    opts.maxSessions ?? positiveInt(process.env.FERRLABS_MCP_MAX_SESSIONS) ?? DEFAULT_MAX_SESSIONS;
+  const sessionTtlMs =
+    opts.sessionTtlMs ??
+    positiveInt(process.env.FERRLABS_MCP_SESSION_TTL_MS) ??
+    DEFAULT_SESSION_TTL_MS;
+  const sessions = new Map<string, Session>();
+
+  function sweepIdleSessions(): void {
+    const cutoff = Date.now() - sessionTtlMs;
+    for (const [id, session] of sessions) {
+      if (session.lastSeen < cutoff) {
+        sessions.delete(id);
+        session.transport.close().catch(() => undefined);
+      }
+    }
+  }
 
   function sendUnauthorized(res: ServerResponse): void {
     const { wwwAuthenticate, body } = unauthorizedChallenge(
@@ -175,7 +214,7 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     );
   }
 
-  async function createTransport(): Promise<{
+  async function createTransport(bearerHash: string): Promise<{
     transport: StreamableHTTPServerTransport;
     disposable?: { server: McpServer; transport: StreamableHTTPServerTransport };
   }> {
@@ -186,11 +225,11 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
         ? undefined
         : (newSessionId: string) => {
             createdSessionId = newSessionId;
-            transports.set(newSessionId, transport);
+            sessions.set(newSessionId, { transport, bearerHash, lastSeen: Date.now() });
           },
     });
     transport.onclose = () => {
-      if (createdSessionId) transports.delete(createdSessionId);
+      if (createdSessionId) sessions.delete(createdSessionId);
     };
     const server = opts.createServer();
     await server.connect(transport);
@@ -223,10 +262,27 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     }
 
     const sessionId = (req.headers['mcp-session-id'] as string | undefined) ?? undefined;
-    const existing = sessionId ? transports.get(sessionId) : undefined;
+    if (!stateless) sweepIdleSessions();
+    const bearerHash = hashBearer(bearerToken);
+    const session = sessionId ? sessions.get(sessionId) : undefined;
+    // A session answers only to the bearer that created it; any other caller
+    // gets the same 404 as an unknown id so ids cannot be probed.
+    const existing = session && session.bearerHash === bearerHash ? session : undefined;
 
     if (sessionId && !existing && !stateless) {
       sendSessionNotFound(res, sessionId);
+      return;
+    }
+    if (existing) existing.lastSeen = Date.now();
+
+    if (!existing && !stateless && sessions.size >= maxSessions) {
+      res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '30' });
+      res.end(
+        JSON.stringify({
+          error: 'too_many_sessions',
+          error_description: 'The server is at its session limit, retry later.',
+        }),
+      );
       return;
     }
 
@@ -234,7 +290,9 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     // has to be torn down once the response is written. Left alone, every
     // request adds an McpServer and a transport that live until the process
     // does.
-    const { transport, disposable } = existing ? { transport: existing } : await createTransport();
+    const { transport, disposable } = existing
+      ? { transport: existing.transport }
+      : await createTransport(bearerHash);
 
     const body = await readJsonBody(req);
     try {
@@ -303,6 +361,16 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     res.writeHead(404, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Not found' }));
   });
+
+  if (!stateless) {
+    const timer = setInterval(sweepIdleSessions, Math.min(sessionTtlMs, 60_000));
+    timer.unref();
+    httpServer.on('close', () => {
+      clearInterval(timer);
+      for (const { transport } of sessions.values()) transport.close().catch(() => undefined);
+      sessions.clear();
+    });
+  }
 
   await new Promise<void>((resolve, reject) => {
     httpServer.once('error', reject);

@@ -20,7 +20,10 @@ describe('startHttpServer sessions and bearer parsing', () => {
     created = 0;
   });
 
-  async function start(stateless: boolean): Promise<number> {
+  async function start(
+    stateless: boolean,
+    extra: { maxSessions?: number; sessionTtlMs?: number } = {},
+  ): Promise<number> {
     server = await startHttpServer({
       port: 0,
       host: '127.0.0.1',
@@ -31,6 +34,7 @@ describe('startHttpServer sessions and bearer parsing', () => {
         return new McpServer({ name: 'test', version: '0.0.0' });
       },
       validateBearer: async () => 'valid',
+      ...extra,
     });
     return (server.address() as AddressInfo).port;
   }
@@ -138,5 +142,45 @@ describe('startHttpServer sessions and bearer parsing', () => {
     const port = await start(true);
     const res = await post(port, initialize, { Authorization: 'bEaReR   fl_ok' });
     expect(res.status).toBe(200);
+  });
+
+  it('rejects a session id used with a different bearer as if it did not exist', async () => {
+    const port = await start(false);
+    const first = await post(port, initialize);
+    const hijack = await post(
+      port,
+      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+      { Authorization: 'Bearer fl_other', 'mcp-session-id': first.sessionId as string },
+    );
+    expect(hijack.status).toBe(404);
+    const owner = await post(
+      port,
+      { jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} },
+      { Authorization: 'Bearer fl_ok', 'mcp-session-id': first.sessionId as string },
+    );
+    expect(owner.status).toBe(200);
+  });
+
+  it('refuses new sessions with 503 once the cap is reached', async () => {
+    const port = await start(false, { maxSessions: 2 });
+    expect((await post(port, initialize)).status).toBe(200);
+    expect((await post(port, initialize)).status).toBe(200);
+    const third = await post(port, initialize);
+    expect(third.status).toBe(503);
+    expect(created).toBe(2);
+  });
+
+  it('evicts idle sessions after the TTL and frees their slot', async () => {
+    const port = await start(false, { maxSessions: 1, sessionTtlMs: 50 });
+    const first = await post(port, initialize);
+    expect(first.status).toBe(200);
+    await new Promise((r) => setTimeout(r, 120));
+    const stale = await post(
+      port,
+      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+      { Authorization: 'Bearer fl_ok', 'mcp-session-id': first.sessionId as string },
+    );
+    expect(stale.status).toBe(404);
+    expect((await post(port, initialize)).status).toBe(200);
   });
 });
