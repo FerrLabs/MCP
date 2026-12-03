@@ -1,6 +1,6 @@
 const LOOPBACK_HOSTNAMES = ['127.0.0.1', 'localhost', '[::1]'];
 
-export class HttpConfigError extends Error {
+class HttpConfigError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'HttpConfigError';
@@ -27,7 +27,7 @@ export function isHostAllowed(hostHeader: string | undefined, allowedHosts: stri
   return hostname !== undefined && allowedHosts.includes(hostname);
 }
 
-export function isLoopback(bindHost: string): boolean {
+function isLoopback(bindHost: string): boolean {
   return [...LOOPBACK_HOSTNAMES, '::1'].includes(bindHost);
 }
 
