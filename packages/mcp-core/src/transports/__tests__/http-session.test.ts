@@ -139,4 +139,54 @@ describe('startHttpServer sessions and bearer parsing', () => {
     const res = await post(port, initialize, { Authorization: 'bEaReR   fl_ok' });
     expect(res.status).toBe(200);
   });
+
+  function postRaw(port: number, raw: string): Promise<Reply> {
+    return new Promise((resolve, reject) => {
+      const req = request(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/mcp',
+          method: 'POST',
+          headers: {
+            Host: 'mcp.ferrlabs.test',
+            'Content-Type': 'application/json',
+            Accept: 'application/json, text/event-stream',
+            Authorization: 'Bearer fl_ok',
+          },
+        },
+        (res) => {
+          let body = '';
+          res.setEncoding('utf8');
+          res.on('data', (c: string) => (body += c));
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+        },
+      );
+      req.on('error', reject);
+      req.end(raw);
+    });
+  }
+
+  it('answers invalid JSON with 400 and a -32700 parse error, without building a server', async () => {
+    const port = await start(true);
+    const res = await postRaw(port, '{not json');
+    expect(res.status).toBe(400);
+    expect(JSON.parse(res.body)).toMatchObject({
+      jsonrpc: '2.0',
+      error: { code: -32700 },
+      id: null,
+    });
+    expect(res.body).not.toContain('Unexpected token');
+    expect(created).toBe(0);
+  });
+
+  it('does not build a server for an oversized body either', async () => {
+    const port = await start(true);
+    const res = await postRaw(port, JSON.stringify({ pad: 'x'.repeat(1_100_000) })).catch(() => ({
+      status: 0,
+      body: '',
+    }));
+    expect([0, 413]).toContain(res.status);
+    expect(created).toBe(0);
+  });
 });

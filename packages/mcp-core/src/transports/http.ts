@@ -93,6 +93,13 @@ class PayloadTooLargeError extends Error {
   }
 }
 
+class InvalidJsonError extends Error {
+  constructor() {
+    super('Request body is not valid JSON');
+    this.name = 'InvalidJsonError';
+  }
+}
+
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   if (req.method !== 'POST') return undefined;
   return new Promise((resolve, reject) => {
@@ -112,8 +119,8 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
       if (!raw) return resolve(undefined);
       try {
         resolve(JSON.parse(raw));
-      } catch (err) {
-        reject(err);
+      } catch {
+        reject(new InvalidJsonError());
       }
     });
     req.on('error', reject);
@@ -230,13 +237,16 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
       return;
     }
 
+    // Read the body before building anything: a rejected body (bad JSON,
+    // oversized) must not leave a server and transport behind.
+    const body = await readJsonBody(req);
+
     // In stateless mode nothing ever retains what we build here, so the pair
     // has to be torn down once the response is written. Left alone, every
     // request adds an McpServer and a transport that live until the process
     // does.
     const { transport, disposable } = existing ? { transport: existing } : await createTransport();
 
-    const body = await readJsonBody(req);
     try {
       await runWithAuthContext({ bearerToken }, () => transport.handleRequest(req, res, body));
     } finally {
@@ -291,6 +301,17 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     if (url === '/mcp' || url.startsWith('/mcp?')) {
       handleMcpRequest(req, res).catch((err) => {
         if (!res.headersSent) {
+          if (err instanceof InvalidJsonError) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                error: { code: -32700, message: 'Parse error: request body is not valid JSON' },
+                id: null,
+              }),
+            );
+            return;
+          }
           const status = err instanceof PayloadTooLargeError ? 413 : 500;
           res.writeHead(status, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
