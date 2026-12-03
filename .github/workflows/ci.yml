@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -52,3 +51,12 @@ jobs:
     with:
       dry-run: ${{ inputs.dry_run || false }}
     secrets: inherit
+
+  all-passed:
+    name: All passed
+    if: always()
+    needs: [test]
+    permissions: {}
+    uses: FerrLabs/.github/.github/workflows/reusable-all-passed.yml@9b4901ded7cdeed5fb4da1d7c05c61b6b8be7eda # main
+    with:
+      needs: ${{ toJSON(needs) }}
