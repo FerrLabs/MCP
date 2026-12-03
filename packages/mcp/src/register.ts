@@ -1,4 +1,4 @@
-import type { McpServer } from '@ferrlabs/mcp-core';
+import { withToolAnnotations, type McpServer } from '@ferrlabs/mcp-core';
 import { registerStatsTools } from './tools/stats.js';
 import { registerTokenTools } from './tools/tokens.js';
 import { registerOrgTokenTools } from './tools/org-tokens.js';
@@ -11,7 +11,8 @@ import { registerSubscriptionsTools } from './tools/subscriptions.js';
 import { registerDocsTools } from './tools/docs.js';
 import { registerOrgResources } from './resources/orgs.js';
 
-export function register(server: McpServer): void {
+export function register(rawServer: McpServer): void {
+  const server = withToolAnnotations(rawServer);
   registerStatsTools(server);
   registerTokenTools(server);
   registerOrgTokenTools(server);

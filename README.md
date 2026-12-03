@@ -85,7 +85,7 @@ Tool lists, product variables and development notes for each product server are 
 }
 ```
 
-Tools marked **destructive** below are irreversible or high-impact (spend quota, switch live serving, delete data). MCP clients should gate them behind a confirmation.
+Tools marked **destructive** below are irreversible or high-impact (spend quota, switch live serving, delete data). Every tool also declares MCP `readOnlyHint` / `destructiveHint` annotations (including `activate_subscription` and `update_subscription`, which change paid tiers), so clients can gate on them.
 
 ### `@ferrlabs/mcp` (unified)
 
