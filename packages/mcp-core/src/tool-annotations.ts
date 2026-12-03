@@ -53,7 +53,9 @@ export function withToolAnnotations(server: McpServer): McpServer {
       return (...args: unknown[]) => {
         const [name, ...rest] = args;
         if (typeof name !== 'string' || rest.length !== 3) {
-          return (target.tool as (...a: unknown[]) => unknown)(...args);
+          throw new Error(
+            `withToolAnnotations: unsupported tool() signature for ${String(name)}, expected (name, description, schema, handler)`,
+          );
         }
         const [description, schema, handler] = rest;
         return (target.tool as (...a: unknown[]) => unknown)(
