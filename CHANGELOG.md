@@ -4,6 +4,12 @@ All notable changes to `mcp` will be documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [10.17.4] - 2026-12-04
+
+### Bug Fixes
+
+- fix(deps): bump cross-spawn to a patched release (#535)
+
 ## [10.17.3] - 2026-11-28
 
 ### Bug Fixes
