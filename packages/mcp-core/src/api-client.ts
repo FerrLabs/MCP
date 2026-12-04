@@ -72,7 +72,7 @@ export class InvalidApiPathError extends Error {
   }
 }
 
-export function assertNoDotSegments(path: string): void {
+function assertNoDotSegments(path: string): void {
   const [pathname = ''] = path.split(/[?#]/, 1);
   const segments = pathname
     .replace(/[\t\n\r]/g, '')

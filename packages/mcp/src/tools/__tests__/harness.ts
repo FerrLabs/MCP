@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
 process.env.FERRLABS_API_TOKEN = 'test-token';
 
-export interface ToolResult {
+interface ToolResult {
   isError?: boolean;
   content: Array<{ type: string; text?: string }>;
 }
