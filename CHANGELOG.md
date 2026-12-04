@@ -4,6 +4,12 @@ All notable changes to `mcp` will be documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [10.17.5] - 2026-12-04
+
+### Bug Fixes
+
+- fix(core): drop unused exports flagged by knip (#534)
+
 ## [10.17.4] - 2026-12-04
 
 ### Bug Fixes
