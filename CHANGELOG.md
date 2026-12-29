@@ -4,6 +4,12 @@ All notable changes to `mcp` will be documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [10.19.0] - 2026-12-29
+
+### Features
+
+- feat(tools): declare a title and safety annotations on every tool (#555)
+
 ## [10.18.0] - 2026-12-29
 
 ### Features
