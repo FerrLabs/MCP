@@ -19,7 +19,7 @@ You need Node.js 22 or later. In Claude Code, install the plugin:
 
 ## What it runs and sends
 
-The plugin downloads `@ferrlens/mcp` 10.13.14 from npm and runs it on your machine. The domains, URLs and email addresses you ask about go to `api.ferrlens.com`, without a token. The API limits requests per IP address and refuses private addresses.
+The plugin downloads the `@ferrlens/mcp` version set in `.mcp.json` from npm and runs it on your machine. The domains, URLs and email addresses you ask about go to `api.ferrlens.com`, without a token. The API limits requests per IP address and refuses private addresses.
 
 ## Help
 

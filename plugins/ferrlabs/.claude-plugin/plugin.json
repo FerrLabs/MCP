@@ -1,7 +1,7 @@
 {
   "name": "ferrlabs",
   "displayName": "FerrLabs",
-  "version": "10.18.0",
+  "version": "10.19.0",
   "description": "Connect Claude to your FerrLabs organizations, teams, projects, subscriptions and docs.",
   "author": { "name": "FerrLabs", "email": "contact@ferrlabs.com", "url": "https://ferrlabs.com" },
   "homepage": "https://github.com/FerrLabs/MCP#readme",
