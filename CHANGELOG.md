@@ -4,6 +4,16 @@ All notable changes to `mcp` will be documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [10.18.0] - 2026-12-29
+
+### Features
+
+- feat(http): serve the MCP endpoint at the root URL and under a path prefix (#554)
+
+### Bug Fixes
+
+- fix(tools): make tool and resource descriptions match the API (#556)
+
 ## [10.17.5] - 2026-12-04
 
 ### Bug Fixes
