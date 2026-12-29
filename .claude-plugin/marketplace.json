@@ -1,0 +1,12 @@
+{
+  "name": "ferrlabs",
+  "description": "Claude plugins for the FerrLabs platform",
+  "owner": { "name": "FerrLabs", "email": "contact@ferrlabs.com" },
+  "plugins": [
+    {
+      "name": "ferrlabs",
+      "source": "./plugins/ferrlabs",
+      "description": "Connect Claude to your FerrLabs organizations, teams, projects, subscriptions and docs."
+    }
+  ]
+}

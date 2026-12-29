@@ -1,0 +1,15 @@
+{
+  "name": "ferrlabs",
+  "displayName": "FerrLabs",
+  "version": "10.17.5",
+  "description": "Connect Claude to your FerrLabs organizations, teams, projects, subscriptions and docs.",
+  "author": { "name": "FerrLabs", "email": "contact@ferrlabs.com", "url": "https://ferrlabs.com" },
+  "homepage": "https://github.com/FerrLabs/MCP#readme",
+  "repository": "https://github.com/FerrLabs/MCP",
+  "license": "MPL-2.0",
+  "keywords": ["ferrlabs", "mcp"],
+  "icon": "./icon.svg",
+  "documentationUrl": "https://github.com/FerrLabs/MCP#readme",
+  "supportUrl": "https://ferrlabs.com/contact/",
+  "privacyPolicyUrl": "https://ferrlabs.com/privacy/"
+}

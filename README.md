@@ -22,6 +22,17 @@ Runs locally over stdio, or over Streamable HTTP behind a gateway. The first too
 auth opens a browser for an OAuth loopback flow and saves the token, so there is no environment
 variable to set up front.
 
+## Claude Code plugin
+
+Connects Claude Code to the hosted server at `https://mcp.ferrlabs.com/mcp`, with nothing to install locally:
+
+```
+/plugin marketplace add FerrLabs/MCP
+/plugin install ferrlabs@ferrlabs
+```
+
+Then run `/mcp` and authenticate the `ferrlabs` server. Details in the [plugin README](plugins/ferrlabs/README.md).
+
 ## Quick Start
 
 Add to your MCP client configuration (Claude Code, Cursor, etc.):

@@ -25,6 +25,10 @@
         {
           "path": "packages/mcp/package.json",
           "format": "json"
+        },
+        {
+          "path": "plugins/ferrlabs/.claude-plugin/plugin.json",
+          "format": "json"
         }
       ]
     }
