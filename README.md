@@ -57,6 +57,35 @@ Bypass the browser dance by injecting a token directly:
 
 Create the token from `app.ferrlabs.com` → Settings → API Tokens. It's forwarded as `x-api-token` to `api.ferrlabs.com`.
 
+## Remote connector
+
+The hosted server lives at `https://mcp.ferrlabs.com`: Streamable HTTP with OAuth sign-in, nothing to install and no token to create.
+
+The root URL requires the release that includes [#548](https://github.com/FerrLabs/MCP/issues/548). On an older deployment, use `https://mcp.ferrlabs.com/mcp`, which stays supported as an alias.
+
+- **Claude (web and desktop):** Settings, Connectors, Add custom connector, then enter the URL and sign in.
+- **Claude Code:** `claude mcp add --transport http ferrlabs https://mcp.ferrlabs.com`, then run `/mcp` and authenticate.
+- **Other clients:** add a Streamable HTTP server with that URL. The client must support OAuth with dynamic client registration.
+
+Example prompts:
+
+- "List my FerrLabs organizations and give me an overview of each one."
+- "Who are the members of my organization, and which teams are they in?"
+- "Show me the open FerrTrack issues of a project in my organization."
+
+### Troubleshooting
+
+| Symptom                                    | What to do                                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `404 Not found` when connecting            | The deployment predates root URL support. Add `/mcp` to the URL.                                        |
+| `401`, or the client asks to sign in again | The access token expired or was revoked. Authenticate again from the client.                            |
+| `503 temporarily_unavailable`              | The server could not reach the authorization server to check your token. Retry shortly.                 |
+| A tool answers `403`                       | Your role in the organization does not allow the action.                                                |
+| `create_token` or `create_org_token` fails | Tokens cannot be created through the hosted server. Create them in [the app](https://app.ferrlabs.com). |
+| A response ends with `[truncated: ...]`    | The result was too large. Ask for a narrower one, such as fewer audit entries or a smaller page.        |
+
+[Privacy policy](https://ferrlabs.com/privacy/) and [support](https://ferrlabs.com/contact/).
+
 ## MCP servers
 
 This repo ships `@ferrlabs/mcp`, the unified entrypoint (orgs, billing, profile, public stats, docs), and `@ferrlabs/mcp-core`, the shared core every FerrLabs MCP server is built on. The product servers live next to their product. Add only the servers you need to your client config.
