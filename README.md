@@ -136,10 +136,10 @@ FerrFlow CLI-specific tools (`dry_run`, `validate_config`, `read_config`, `read_
 
 Tools are not the only surface. A resource is content a client attaches once and keeps, instead of spending a turn on a tool call and leaving a blob in the transcript.
 
-| Server          | Resource                         | What it holds                                                                    |
-| --------------- | -------------------------------- | -------------------------------------------------------------------------------- |
-| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/overview` | member count, active subscriptions per product, pending invites, recent activity |
-| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/usage`    | current-period metered usage per product, with the tier limit                    |
+| Server          | Resource                         | What it holds                                                        |
+| --------------- | -------------------------------- | -------------------------------------------------------------------- |
+| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/overview` | member count, active and trialing subscriptions per product          |
+| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/usage`    | usage metrics and caps per product (current values are zero for now) |
 
 The org resources enumerate themselves, so a client can browse them. Resource handlers call the same fetch functions the tools use, so a path is defined once. Capabilities are declared by the SDK when a resource or prompt is registered, so a server that exposes neither advertises neither. The product servers document their own resources and prompts in their repos.
 
@@ -172,8 +172,8 @@ The org resources enumerate themselves, so a client can browse them. Resource ha
 | `FERRLABS_MCP_HTTP_TIMEOUT_MS`    | Timeout of outbound requests to the product APIs, in milliseconds.                                                                                                                                                                                                  | `15000`                                                                       |
 | `PORT`                            | Port for the HTTP transport (`FERRLABS_MCP_MODE=http`).                                                                                                                                                                                                             | `3000`                                                                        |
 | `HOST`                            | Bind address for the HTTP transport.                                                                                                                                                                                                                                | `127.0.0.1` (`0.0.0.0` in the Docker image or with `FERRLABS_MCP_BIND_ALL=1`) |
-| `FERRLABS_MCP_PUBLIC_URL`         | URL clients reach the HTTP transport at. Advertised as the OAuth `resource` and in the 401 challenge; request headers are never used for it. Required when `HOST` is not loopback.                                                                                  | `http://127.0.0.1:$PORT` on loopback                                          |
-| `FERRLABS_MCP_ALLOWED_HOSTS`      | Host headers the HTTP transport answers, comma separated, ports ignored. Anything else gets a 421, except the health endpoints.                                                                                                                                     | the host of `FERRLABS_MCP_PUBLIC_URL`, or the loopback names                  |
+| `FERRLABS_MCP_PUBLIC_URL`         | URL clients reach the HTTP transport at. Base of the OAuth `resource` and of the 401 challenge, path prefix included; forwarded headers are never read. Required when `HOST` is not loopback.                                                                       | `http://127.0.0.1:$PORT` on loopback                                          |
+| `FERRLABS_MCP_ALLOWED_HOSTS`      | Host headers the HTTP transport answers, comma separated, ports ignored. Each one is advertised as itself in OAuth metadata. Anything else gets a 421, except the health endpoints.                                                                                 | the host of `FERRLABS_MCP_PUBLIC_URL`, or the loopback names                  |
 
 ### Checking the version
 
@@ -190,11 +190,40 @@ Clients get the same value at runtime in the `serverInfo` of the MCP `initialize
 
 By default the server runs over stdio. Set `FERRLABS_MCP_MODE=http` (or pass `--http`) to expose the MCP over Streamable HTTP on `HOST:PORT` (`0.0.0.0:3000` by default), which is the mode the Docker image runs. Requests carry the bearer token in the `Authorization` header. Run the HTTP transport behind a gateway (e.g. Traefik) that terminates TLS and applies rate limiting / request-size caps; do not expose it directly on an untrusted network. Each bearer is checked against `GET /auth/me` on the authorization server (`FERRLABS_AUTH_URL`, default `https://api.ferrlabs.com`) before a server is built. Org tokens (`fft_` prefix) that `/auth/me` refuses fall back to `GET /auth/token-info`, which accepts them (a 401, 403 or 404 there rejects the token). A rejected token gets a 401 and an unreachable auth server gets a 503. Accepted tokens are cached for 60 seconds. The token is still forwarded to the product APIs, since the authorization server does not yet issue audience-bound or exchangeable tokens.
 
-Bound to anything other than loopback, the server refuses to start without `FERRLABS_MCP_PUBLIC_URL`. That URL is the only source of the OAuth resource identifier, so a forged `Host` or `X-Forwarded-Host` cannot make the server advertise someone else's host, and its hostname is the default `Host` allowlist:
+Bound to anything other than loopback, the server refuses to start without `FERRLABS_MCP_PUBLIC_URL`. The OAuth resource identifier is built only from that URL and the allowlist, so a forged `Host` or `X-Forwarded-Host` cannot make the server advertise someone else's host, and its hostname is the default `Host` allowlist:
 
 ```bash
 FERRLABS_MCP_MODE=http HOST=0.0.0.0 FERRLABS_MCP_PUBLIC_URL=https://mcp.ferrlabs.com npx -y @ferrlabs/mcp
 ```
+
+The MCP endpoint answers on both `/` and `/mcp`. The canonical URL is the root (`https://mcp.ferrlabs.com`), and `/mcp` is an alias. The OAuth `resource` follows the URL the client used:
+
+| MCP URL            | `resource`         | Protected resource metadata                 |
+| ------------------ | ------------------ | ------------------------------------------- |
+| `https://host`     | `https://host`     | `/.well-known/oauth-protected-resource`     |
+| `https://host/mcp` | `https://host/mcp` | `/.well-known/oauth-protected-resource/mcp` |
+
+`host` is the request's `Host` when it is in the allowlist. The scheme and port always come from `FERRLABS_MCP_PUBLIC_URL`.
+
+### Self-hosting
+
+`@ferrlabs/mcp-core` carries the HTTP transport, so the same settings apply to every server built on it. Set `FERRLABS_MCP_PUBLIC_URL` to the URL your users type:
+
+| `FERRLABS_MCP_PUBLIC_URL`       | Clients connect to                     |
+| ------------------------------- | -------------------------------------- |
+| `https://mcp.example.com`       | `https://mcp.example.com` or `.../mcp` |
+| `https://example.com/mcp`       | `https://example.com/mcp`              |
+| `https://example.com/tools/mcp` | `https://example.com/tools/mcp`        |
+
+With a path in the public URL, the reverse proxy may forward it or strip it. It must also route `/.well-known/oauth-protected-resource/<path>`, unchanged, to the server: RFC 9728 puts the well-known segment before the path.
+
+Point the server at your own deployment:
+
+| Variable                         | Set it to                                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `FERRLABS_AUTH_URL`              | Your authorization server: it serves the OAuth discovery metadata and `GET /auth/me`.        |
+| `API_URL`                        | Your API. Product servers have their own variable, listed under [MCP servers](#mcp-servers). |
+| `FERRLABS_MCP_ALLOWED_API_HOSTS` | Your API hostname, otherwise the server refuses to send tokens to it.                        |
 
 ### How auth resolution works
 

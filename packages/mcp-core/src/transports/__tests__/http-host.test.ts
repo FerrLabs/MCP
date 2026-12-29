@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { hostnameOf, isHostAllowed, resolvePublicEndpoint } from '../http-host.js';
+import {
+  hostnameOf,
+  isHostAllowed,
+  resolvePublicEndpoint,
+  resourceOrigin,
+  resourceSuffix,
+} from '../http-host.js';
 
 describe('hostnameOf', () => {
   it.each([
@@ -51,7 +57,22 @@ describe('resolvePublicEndpoint', () => {
         publicUrl: 'https://mcp.ferrlabs.com/',
         allowedHosts: [],
       }),
-    ).toEqual({ publicUrl: 'https://mcp.ferrlabs.com', allowedHosts: ['mcp.ferrlabs.com'] });
+    ).toEqual({
+      publicUrl: 'https://mcp.ferrlabs.com',
+      pathPrefix: '',
+      allowedHosts: ['mcp.ferrlabs.com'],
+    });
+  });
+
+  it.each([
+    ['https://their.host/mcp', '/mcp'],
+    ['https://their.host/tools/mcp/', '/tools/mcp'],
+    ['https://their.host/tools/mcp?a=b#c', '/tools/mcp'],
+  ])('keeps the path of %s as the prefix', (publicUrl, pathPrefix) => {
+    expect(resolvePublicEndpoint({ ...bindAll, publicUrl, allowedHosts: [] })).toMatchObject({
+      publicUrl: 'https://their.host',
+      pathPrefix,
+    });
   });
 
   it('normalises explicit allowlist entries, ports and brackets included', () => {
@@ -74,6 +95,7 @@ describe('resolvePublicEndpoint', () => {
       }),
     ).toEqual({
       publicUrl: 'http://127.0.0.1:4000',
+      pathPrefix: '',
       allowedHosts: ['127.0.0.1', 'localhost', '[::1]'],
     });
   });
@@ -102,5 +124,61 @@ describe('resolvePublicEndpoint', () => {
         allowedHosts: ['a b'],
       }),
     ).toThrow(/invalid entry/);
+  });
+});
+
+describe('resourceOrigin', () => {
+  const endpoint = {
+    publicUrl: 'https://mcp.ferrtrack.test',
+    pathPrefix: '',
+    allowedHosts: ['mcp.ferrtrack.test', 'track.mcp.ferrlabs.test'],
+  };
+
+  it.each([
+    ['mcp.ferrtrack.test', 'https://mcp.ferrtrack.test'],
+    ['track.mcp.ferrlabs.test', 'https://track.mcp.ferrlabs.test'],
+    ['TRACK.mcp.ferrlabs.test:8443', 'https://track.mcp.ferrlabs.test'],
+    ['evil.test', 'https://mcp.ferrtrack.test'],
+    ['user@track.mcp.ferrlabs.test', 'https://mcp.ferrtrack.test'],
+    [undefined, 'https://mcp.ferrtrack.test'],
+  ])('resolves the Host %j to %s', (header, expected) => {
+    expect(resourceOrigin(header, endpoint)).toBe(expected);
+  });
+
+  it('keeps the port of the public URL, never the one of the request', () => {
+    expect(
+      resourceOrigin('localhost:9999', {
+        publicUrl: 'http://127.0.0.1:3000',
+        pathPrefix: '',
+        allowedHosts: ['127.0.0.1', 'localhost'],
+      }),
+    ).toBe('http://localhost:3000');
+  });
+});
+
+describe('resourceSuffix', () => {
+  it.each([
+    ['/', '', ''],
+    ['/mcp', '', '/mcp'],
+    ['/tools/mcp', '/tools/mcp', ''],
+    ['/tools/mcp/', '/tools/mcp', ''],
+    ['/tools/mcp/mcp', '/tools/mcp', '/mcp'],
+    ['/', '/tools/mcp', ''],
+    ['/mcp', '/tools/mcp', '/mcp'],
+    ['/mcp', '/mcp', ''],
+    ['/mcp/mcp', '/mcp', '/mcp'],
+  ])('reads %j under the prefix %j as %j', (path, prefix, suffix) => {
+    expect(resourceSuffix(path, prefix)).toBe(suffix);
+  });
+
+  it.each([
+    ['/other', ''],
+    ['/mcp/', ''],
+    ['//', ''],
+    ['/tools/mcpx', '/tools/mcp'],
+    ['/tools', '/tools/mcp'],
+    ['/tools/mcp/other', '/tools/mcp'],
+  ])('rejects %j under the prefix %j', (path, prefix) => {
+    expect(resourceSuffix(path, prefix)).toBeUndefined();
   });
 });
