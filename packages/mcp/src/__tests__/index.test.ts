@@ -3,7 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const runMcp = vi.fn();
 const readPackageVersion = vi.fn(() => '9.9.9');
 
-vi.mock('@ferrlabs/mcp-core', () => ({ runMcp, readPackageVersion }));
+vi.mock('@ferrlabs/mcp-core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@ferrlabs/mcp-core')>()),
+  runMcp,
+  readPackageVersion,
+}));
 
 describe('mcp entrypoint', () => {
   const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
