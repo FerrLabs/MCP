@@ -12,9 +12,9 @@ interface ToolResult {
 const handlers = new Map<string, (params: Record<string, unknown>) => Promise<ToolResult>>();
 const schemas = new Map<string, Record<string, ZodTypeAny>>();
 const mockServer = {
-  tool: vi.fn((name, _desc, schema, handler) => {
+  registerTool: vi.fn((name, config, handler) => {
     handlers.set(name, handler);
-    schemas.set(name, schema);
+    schemas.set(name, config.inputSchema);
   }),
 } as unknown as McpServer;
 

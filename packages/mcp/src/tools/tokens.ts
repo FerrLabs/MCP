@@ -7,6 +7,7 @@ import {
   getToken,
   toToolText,
 } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface UserProfile {
   id: string;
@@ -34,33 +35,46 @@ type CreateTokenResponse = ApiTokenResponse & {
 };
 
 export function registerTokenTools(server: McpServer) {
-  server.tool('get_me', 'Get the current authenticated FerrLabs user profile', {}, async () => {
-    const token = await getToken();
-    const user = await apiRequest<UserProfile>('/auth/me', { token });
-    return {
-      content: [
-        {
-          type: 'text' as const,
-          text: toToolText(user),
-        },
-      ],
-    };
-  });
+  registerTool(
+    server,
+    'get_me',
+    'Get the current authenticated FerrLabs user profile',
+    {},
+    async () => {
+      const token = await getToken();
+      const user = await apiRequest<UserProfile>('/auth/me', { token });
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: toToolText(user),
+          },
+        ],
+      };
+    },
+  );
 
-  server.tool('list_tokens', 'List all API tokens for the authenticated user', {}, async () => {
-    const token = await getToken();
-    const tokens = await apiRequest<ApiTokenResponse[]>('/auth/tokens', { token });
-    return {
-      content: [
-        {
-          type: 'text' as const,
-          text: toToolText(tokens),
-        },
-      ],
-    };
-  });
+  registerTool(
+    server,
+    'list_tokens',
+    'List all API tokens for the authenticated user',
+    {},
+    async () => {
+      const token = await getToken();
+      const tokens = await apiRequest<ApiTokenResponse[]>('/auth/tokens', { token });
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: toToolText(tokens),
+          },
+        ],
+      };
+    },
+  );
 
-  server.tool(
+  registerTool(
+    server,
     'create_token',
     'Create a new FerrLabs API token. Disabled unless FERRLABS_MCP_ALLOW_TOKEN_REVEAL=1, because the API shows the secret exactly once and returning it here writes it into the conversation transcript.',
     {
@@ -106,7 +120,8 @@ export function registerTokenTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'revoke_token',
     'Revoke a FerrLabs API token by ID',
     {

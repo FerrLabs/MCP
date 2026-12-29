@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface VaultWithStats {
   id: string;
@@ -12,7 +13,8 @@ interface VaultWithStats {
 }
 
 export function registerVaultsTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'list_vaults',
     'List FerrVault vaults inside a project (FerrVault — secrets management)',
     {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface Org {
   id: string;
@@ -84,7 +85,8 @@ export async function fetchOrgUsage(orgSlug: string): Promise<OrgUsage> {
 }
 
 export function registerOrgAdminTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'get_org',
     'Get a single FerrLabs organization by slug.',
     {
@@ -97,7 +99,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_org',
     'Rename an organization or change its slug. A new slug changes the URLs and API paths of the organization. Requires the admin or owner role.',
     {
@@ -125,7 +128,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'get_org_overview',
     'Summary of an organization: member count, number of active and trialing subscriptions, and the tier and status of each subscribed product.',
     {
@@ -137,7 +141,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'get_org_usage',
     'Usage metrics and caps per product for an organization. The API does not collect usage yet, so current values are always zero.',
     {
@@ -149,7 +154,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'list_org_audit',
     'Recent audit log entries of an organization, such as subscription and team changes. Requires the admin or owner role.',
     {
@@ -181,7 +187,8 @@ export function registerOrgAdminTools(server: McpServer) {
   // Members
   // --------------------------------------------------------------------------
 
-  server.tool(
+  registerTool(
+    server,
     'list_org_members',
     'List the members of an organization with their user ids and roles.',
     {
@@ -194,7 +201,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'invite_org_member',
     'Invite someone by email to join an organization with a specific role. Requires the admin or owner role. The invitee receives an email valid for 14 days and appears in list_org_members once they accept; until then the invitation is pending.',
     {
@@ -216,7 +224,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_org_member_role',
     'Change the role of a member inside an organization. Requires the owner role. Signs the member out of all active sessions.',
     {
@@ -234,7 +243,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'remove_org_member',
     'Remove a user from an organization and revoke the organization tokens tied to them. The user can be invited again. Requires the admin or owner role. You cannot remove yourself or the last owner.',
     {
@@ -257,7 +267,8 @@ export function registerOrgAdminTools(server: McpServer) {
   // Teams
   // --------------------------------------------------------------------------
 
-  server.tool(
+  registerTool(
+    server,
     'list_teams',
     'List the teams of an organization with their members and products.',
     {
@@ -270,7 +281,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'create_team',
     'Create an empty team inside an organization. Requires the admin or owner role.',
     {
@@ -293,7 +305,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_team',
     'Rename a team. Requires the admin or owner role.',
     {
@@ -317,7 +330,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'delete_team',
     'Delete a team. Its members stay in the organization. Requires the admin or owner role.',
     {
@@ -334,7 +348,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'add_team_member',
     'Add a member of the organization to a team. Requires the admin or owner role.',
     {
@@ -352,7 +367,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'remove_team_member',
     'Remove a user from a team. The user stays in the organization. Requires the admin or owner role.',
     {

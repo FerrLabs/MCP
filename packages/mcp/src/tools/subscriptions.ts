@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface SubscriptionRow {
   id: string | null;
@@ -15,7 +16,8 @@ interface SubscriptionRow {
 }
 
 export function registerSubscriptionsTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'list_subscriptions',
     'List the product subscriptions of an organization. FerrFlow is included free and always listed.',
     {
@@ -36,7 +38,8 @@ export function registerSubscriptionsTools(server: McpServer) {
   const PRODUCTS = ['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet'] as const;
   const TIERS = ['free', 'pro', 'team', 'enterprise'] as const;
 
-  server.tool(
+  registerTool(
+    server,
     'activate_subscription',
     'Activate a product subscription on an organization with a 14-day trial. On an existing subscription it sets the tier, and restarts the trial only if the subscription was canceled. Requires the admin or owner role. No payment is taken.',
     {
@@ -54,7 +57,8 @@ export function registerSubscriptionsTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_subscription',
     'Change the tier of an existing product subscription. The change applies immediately, with no payment or proration. Requires the admin or owner role.',
     {
@@ -72,7 +76,8 @@ export function registerSubscriptionsTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'cancel_subscription',
     'Cancel a product subscription on an organization. The cancellation is immediate, with no refund. Requires the admin or owner role.',
     {
