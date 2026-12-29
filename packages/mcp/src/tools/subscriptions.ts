@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
 
 interface SubscriptionRow {
-  id: string;
+  id: string | null;
   product: string;
   tier: string;
   status: string;
@@ -17,7 +17,7 @@ interface SubscriptionRow {
 export function registerSubscriptionsTools(server: McpServer) {
   server.tool(
     'list_subscriptions',
-    'List FerrLabs product subscriptions for an organization (FerrVault, FerrTrack, FerrGrowth, FerrFleet)',
+    'List the product subscriptions of an organization. FerrFlow is included free and always listed.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
     },
@@ -33,12 +33,12 @@ export function registerSubscriptionsTools(server: McpServer) {
     },
   );
 
-  const PRODUCTS = ['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet', 'ferrlens'] as const;
+  const PRODUCTS = ['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet'] as const;
   const TIERS = ['free', 'pro', 'team', 'enterprise'] as const;
 
   server.tool(
     'activate_subscription',
-    'Activate a product subscription on an organization. Starts the trial clock when applicable. Caller must be an org owner/admin; the API enforces billing-info presence for paid tiers.',
+    'Activate a product subscription on an organization with a 14-day trial. On an existing subscription it sets the tier, and restarts the trial only if the subscription was canceled. Requires the admin or owner role. No payment is taken.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       product: z.enum(PRODUCTS),
@@ -56,7 +56,7 @@ export function registerSubscriptionsTools(server: McpServer) {
 
   server.tool(
     'update_subscription',
-    'Change the tier of an active product subscription (upgrade/downgrade). Stripe proration is applied per the API config.',
+    'Change the tier of an existing product subscription. The change applies immediately, with no payment or proration. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       product: z.enum(PRODUCTS),
@@ -74,29 +74,26 @@ export function registerSubscriptionsTools(server: McpServer) {
 
   server.tool(
     'cancel_subscription',
-    'Cancel a product subscription on an organization. By default the cancellation takes effect at the end of the current billing period; pass immediate=true to cut it off now (with proration).',
+    'Cancel a product subscription on an organization. The cancellation is immediate, with no refund. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       product: z.enum(PRODUCTS),
       immediate: z
         .boolean()
         .optional()
-        .describe(
-          'Cut off immediately and refund prorated amount. Default false (cancel at period end).',
-        ),
+        .describe('Ignored by the API: cancellation is always immediate.'),
     },
-    async ({ org_slug, product, immediate }) => {
+    async ({ org_slug, product }) => {
       const token = await getToken();
-      const qs = immediate ? '?immediate=true' : '';
       await apiRequest<void>(
-        `/orgs/${encodeURIComponent(org_slug)}/subscriptions/${encodeURIComponent(product)}${qs}`,
+        `/orgs/${encodeURIComponent(org_slug)}/subscriptions/${encodeURIComponent(product)}`,
         { token, method: 'DELETE' },
       );
       return {
         content: [
           {
             type: 'text' as const,
-            text: `Subscription ${product} on ${org_slug} ${immediate ? 'cancelled immediately' : 'set to cancel at period end'}.`,
+            text: `Subscription ${product} on ${org_slug} canceled.`,
           },
         ],
       };

@@ -18,19 +18,17 @@ interface MeProfile {
 
 interface MeSession {
   id: string;
-  client_id: string;
+  ip_address: string | null;
   user_agent: string | null;
-  ip: string | null;
   last_active_at: string;
   expires_at: string;
   created_at: string;
-  current: boolean;
 }
 
 export function registerMeTools(server: McpServer) {
   server.tool(
     'update_me',
-    "Patch the authenticated user's own profile — display name, timezone, locale, avatar URL. Email + password rotate via dedicated flows in the UI, not here.",
+    'Update the profile of the authenticated user: display name, timezone, locale, avatar URL. Email and password cannot be changed with this tool.',
     {
       display_name: z.string().min(1).max(100).optional(),
       timezone: z.string().min(1).max(64).optional().describe("IANA tz, e.g. 'Europe/Paris'."),
@@ -58,7 +56,7 @@ export function registerMeTools(server: McpServer) {
 
   server.tool(
     'list_my_sessions',
-    'List your active sessions across devices/browsers. The session you used to obtain the current token is flagged `current: true`.',
+    'List the active sessions of the authenticated user across devices and browsers, with IP address, user agent and last activity. The current session is not marked.',
     {},
     async () => {
       const token = await getToken();
@@ -69,7 +67,7 @@ export function registerMeTools(server: McpServer) {
 
   server.tool(
     'revoke_my_session',
-    'Revoke one of your active sessions by id (sign out that device). Refusing to revoke the current session is left up to the API.',
+    'Revoke one session of the authenticated user by id, which signs that device out. This includes the current session.',
     {
       session_id: z.string().min(1).describe('Session id (from list_my_sessions)'),
     },
@@ -85,7 +83,7 @@ export function registerMeTools(server: McpServer) {
 
   server.tool(
     'export_my_account',
-    "Trigger an export of the authenticated user's data (GDPR Article 15). Returns the export bundle, which can be large; consider redirecting the LLM context to a summary.",
+    'Export the data of the authenticated user (GDPR Article 15): profile, sessions, API token metadata, organization memberships, authored issues and comments, analytics events. The response can be large and is cut at the tool size limit.',
     {},
     async () => {
       const token = await getToken();

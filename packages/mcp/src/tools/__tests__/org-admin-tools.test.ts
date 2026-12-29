@@ -145,33 +145,27 @@ describe('member tools', () => {
 });
 
 describe('team tools', () => {
-  it('create_team posts the name and a null description by default', async () => {
-    await harness.call('create_team', { org_slug: 'acme', name: 'Platform' });
+  it('create_team posts only the name, the API has no description', async () => {
+    await harness.call('create_team', { org_slug: 'acme', name: 'Platform', description: 'infra' });
 
     const req = lastRequest();
     expect(req.url).toMatch(/\/orgs\/acme\/teams$/);
     expect(req.method).toBe('POST');
-    expect(req.body).toEqual({ name: 'Platform', description: null });
+    expect(req.body).toEqual({ name: 'Platform' });
   });
 
-  it('create_team forwards the description', async () => {
-    await harness.call('create_team', { org_slug: 'acme', name: 'Platform', description: 'infra' });
-
-    expect(lastRequest().body).toEqual({ name: 'Platform', description: 'infra' });
-  });
-
-  it('update_team drops undefined fields but keeps an explicit null description', async () => {
+  it('update_team patches only the name', async () => {
     await harness.call('update_team', {
       org_slug: 'acme',
       team_id: 't1',
-      name: undefined,
-      description: null,
+      name: 'Core',
+      description: 'infra',
     });
 
     const req = lastRequest();
     expect(req.url).toMatch(/\/orgs\/acme\/teams\/t1$/);
     expect(req.method).toBe('PATCH');
-    expect(req.body).toEqual({ description: null });
+    expect(req.body).toEqual({ name: 'Core' });
   });
 
   it('delete_team deletes the escaped team and confirms', async () => {

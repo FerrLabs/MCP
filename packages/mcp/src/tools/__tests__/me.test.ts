@@ -47,7 +47,7 @@ describe('me tools', () => {
   });
 
   it('list_my_sessions reads /me/sessions with the token', async () => {
-    mockFetch.mockResolvedValue(makeResponse([{ id: 's1', current: true }]));
+    mockFetch.mockResolvedValue(makeResponse([{ id: 's1', ip_address: '203.0.113.7' }]));
 
     const result = await harness.call('list_my_sessions');
 
@@ -55,7 +55,9 @@ describe('me tools', () => {
     expect(req.url).toMatch(/\/me\/sessions$/);
     expect(req.method).toBe('GET');
     expect(req.headers.Authorization).toBe('Bearer test-token');
-    expect(JSON.parse(result.content[0].text ?? '')).toEqual([{ id: 's1', current: true }]);
+    expect(JSON.parse(result.content[0].text ?? '')).toEqual([
+      { id: 's1', ip_address: '203.0.113.7' },
+    ]);
   });
 
   it('revoke_my_session deletes the escaped session id and confirms', async () => {

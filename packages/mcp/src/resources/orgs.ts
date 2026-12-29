@@ -22,7 +22,7 @@ export function registerOrgResources(server: McpServer) {
     {
       title: 'Organization overview',
       description:
-        'Member count, active subscriptions per product, pending invites and recent activity volume for one organization.',
+        'Member count, active and trialing subscription counts, and the tier and status of each subscribed product for one organization.',
       mimeType: 'application/json',
     },
     async (uri, { slug }) => {
@@ -41,7 +41,7 @@ export function registerOrgResources(server: McpServer) {
     {
       title: 'Organization usage',
       description:
-        'Current-period metered usage across every product for one organization, with the limit for its tier.',
+        'Usage metrics and caps per product for one organization. The API does not collect usage yet, so current values are always zero.',
       mimeType: 'application/json',
     },
     async (uri, { slug }) => {
