@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface IssueWithDetails {
   id: string;
@@ -21,7 +22,8 @@ interface Page<T> {
 }
 
 export function registerIssuesTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'list_issues',
     'List FerrTrack issues for a project (FerrTrack — issue tracker)',
     {

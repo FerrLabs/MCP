@@ -1,4 +1,4 @@
-export const TOOL_TITLES: Readonly<Record<string, string>> = {
+export const TOOL_TITLES = {
   activate_subscription: 'Activate subscription',
   add_team_member: 'Add team member',
   cancel_subscription: 'Cancel subscription',
@@ -36,4 +36,6 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   update_org_member_role: 'Change member role',
   update_subscription: 'Change subscription',
   update_team: 'Update team',
-};
+} as const;
+
+export type ToolName = keyof typeof TOOL_TITLES;

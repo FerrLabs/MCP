@@ -22,7 +22,7 @@
   ],
   "dependencies": {
     "@ferrlabs/mcp-core": "workspace:^",
-    "@modelcontextprotocol/sdk": "^1.11.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "zod": "^4.3.6"
   },
   "scripts": {

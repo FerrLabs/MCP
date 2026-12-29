@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface Org {
   id: string;
@@ -82,7 +83,8 @@ export async function fetchOrgUsage(orgSlug: string): Promise<OrgUsage> {
 }
 
 export function registerOrgAdminTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'get_org',
     'Get a single FerrLabs organization by slug.',
     {
@@ -95,7 +97,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_org',
     'Patch an organization — rename it or change its slug. Slug changes propagate everywhere; double-check before doing it on a live org.',
     {
@@ -123,7 +126,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'get_org_overview',
     'High-level dashboard view of an organization — member count, active subscriptions per product, pending invites, recent activity volume.',
     {
@@ -135,7 +139,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'get_org_usage',
     'Current-period metered usage across all products for an org (FerrGrowth visits/bandwidth, FerrFleet runs, etc.) with limits per tier.',
     {
@@ -147,7 +152,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'list_org_audit',
     'Recent audit log for an organization — member changes, subscription updates, sensitive admin actions.',
     {
@@ -179,7 +185,8 @@ export function registerOrgAdminTools(server: McpServer) {
   // Members
   // --------------------------------------------------------------------------
 
-  server.tool(
+  registerTool(
+    server,
     'list_org_members',
     'Members of an organization with their roles. Useful to look up a user_id before assigning issues or granting team membership.',
     {
@@ -192,7 +199,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'invite_org_member',
     'Invite someone by email to join an organization with a specific role. Requires the admin or owner role. The invitee receives an email valid for 14 days and appears in list_org_members once they accept; until then the invitation is pending.',
     {
@@ -214,7 +222,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_org_member_role',
     "Change a member's role inside an organization. Promoting to owner requires the caller to be an owner.",
     {
@@ -232,7 +241,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'remove_org_member',
     'Remove a user from an organization. Irreversible; the user can be re-invited.',
     {
@@ -255,7 +265,8 @@ export function registerOrgAdminTools(server: McpServer) {
   // Teams
   // --------------------------------------------------------------------------
 
-  server.tool(
+  registerTool(
+    server,
     'list_teams',
     'List teams (sub-groups) inside an organization. Teams are used for fine-grained permissions and assignee groups.',
     {
@@ -268,7 +279,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'create_team',
     'Create a new team inside an organization. Teams start empty — add members with add_team_member.',
     {
@@ -287,7 +299,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_team',
     'Patch a team — rename or change description.',
     {
@@ -310,7 +323,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'delete_team',
     'Delete a team. Members of the team are NOT removed from the org; they just lose team-scoped permissions.',
     {
@@ -327,7 +341,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'add_team_member',
     'Add a user (already an org member) to a team.',
     {
@@ -345,7 +360,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'remove_team_member',
     'Remove a user from a team. The user remains an org member.',
     {

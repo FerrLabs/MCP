@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface MeProfile {
   id: string;
@@ -28,7 +29,8 @@ interface MeSession {
 }
 
 export function registerMeTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'update_me',
     "Patch the authenticated user's own profile — display name, timezone, locale, avatar URL. Email + password rotate via dedicated flows in the UI, not here.",
     {
@@ -56,7 +58,8 @@ export function registerMeTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'list_my_sessions',
     'List your active sessions across devices/browsers. The session you used to obtain the current token is flagged `current: true`.',
     {},
@@ -67,7 +70,8 @@ export function registerMeTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'revoke_my_session',
     'Revoke one of your active sessions by id (sign out that device). Refusing to revoke the current session is left up to the API.',
     {
@@ -83,7 +87,8 @@ export function registerMeTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'export_my_account',
     "Trigger an export of the authenticated user's data (GDPR Article 15). Returns the export bundle, which can be large; consider redirecting the LLM context to a summary.",
     {},

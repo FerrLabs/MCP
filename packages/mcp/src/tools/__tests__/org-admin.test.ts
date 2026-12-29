@@ -14,9 +14,9 @@ type Handler = (params: Record<string, unknown>) => Promise<ToolResult>;
 const handlers = new Map<string, Handler>();
 const schemas = new Map<string, z.ZodRawShape>();
 const mockServer = {
-  tool: vi.fn((name: string, _desc: string, schema: z.ZodRawShape, handler: Handler) => {
+  registerTool: vi.fn((name: string, config: { inputSchema: z.ZodRawShape }, handler: Handler) => {
     handlers.set(name, handler);
-    schemas.set(name, schema);
+    schemas.set(name, config.inputSchema);
   }),
 } as unknown as McpServer;
 

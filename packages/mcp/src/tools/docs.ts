@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { fetchWithTimeout } from '@ferrlabs/mcp-core';
 import { extractContent, htmlToText } from './docs-html.js';
+import { registerTool } from '../register-tool.js';
 
 const PRODUCT_HOSTS: Record<string, string> = {
   ferrlabs: 'https://ferrlabs.com',
@@ -105,7 +106,8 @@ export async function fetchDoc(product: string, slug?: string): Promise<string> 
 }
 
 export function registerDocsTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'fetch_docs',
     'Fetch documentation or marketing copy from a FerrLabs product website (ferrflow, ferrvault, ferrtrack, ferrgrowth, ferrfleet, ferrlens, or ferrlabs holding). Returns the page text content, HTML stripped.',
     {

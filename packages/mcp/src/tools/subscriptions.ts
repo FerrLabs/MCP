@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface SubscriptionRow {
   id: string;
@@ -15,7 +16,8 @@ interface SubscriptionRow {
 }
 
 export function registerSubscriptionsTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'list_subscriptions',
     'List FerrLabs product subscriptions for an organization (FerrVault, FerrTrack, FerrGrowth, FerrFleet)',
     {
@@ -36,7 +38,8 @@ export function registerSubscriptionsTools(server: McpServer) {
   const PRODUCTS = ['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet', 'ferrlens'] as const;
   const TIERS = ['free', 'pro', 'team', 'enterprise'] as const;
 
-  server.tool(
+  registerTool(
+    server,
     'activate_subscription',
     'Activate a product subscription on an organization. Starts the trial clock when applicable. Caller must be an org owner/admin; the API enforces billing-info presence for paid tiers.',
     {
@@ -54,7 +57,8 @@ export function registerSubscriptionsTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_subscription',
     'Change the tier of an active product subscription (upgrade/downgrade). Stripe proration is applied per the API config.',
     {
@@ -72,7 +76,8 @@ export function registerSubscriptionsTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'cancel_subscription',
     'Cancel a product subscription on an organization. By default the cancellation takes effect at the end of the current billing period; pass immediate=true to cut it off now (with proration).',
     {

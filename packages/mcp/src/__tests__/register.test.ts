@@ -3,10 +3,10 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { register } from '../register.js';
 
 describe('register', () => {
-  const tool = vi.fn();
+  const registerTool = vi.fn();
   const registerResource = vi.fn();
-  register({ tool, registerResource } as unknown as McpServer);
-  const toolCalls = [...tool.mock.calls];
+  register({ registerTool, registerResource } as unknown as McpServer);
+  const toolCalls = [...registerTool.mock.calls];
   const toolNames = toolCalls.map(([name]) => name as string);
   const resourceNames = registerResource.mock.calls.map(([name]) => name as string);
 
@@ -35,9 +35,8 @@ describe('register', () => {
 
   it('annotates every tool, and every delete_/revoke_/remove_/cancel_ tool as destructive', () => {
     expect(toolCalls.length).toBeGreaterThan(30);
-    for (const call of toolCalls) {
-      const name = call[0] as string;
-      const annotations = call[3] as Record<string, unknown>;
+    for (const [name, config] of toolCalls) {
+      const { annotations } = config as { annotations: Record<string, unknown> };
       expect(annotations, name).toEqual(
         expect.objectContaining({ readOnlyHint: expect.any(Boolean) }),
       );
@@ -49,7 +48,10 @@ describe('register', () => {
 
   it('flags the subscription changes that cost money', () => {
     const byName = new Map(
-      toolCalls.map((c) => [c[0] as string, c[3] as { destructiveHint: boolean }]),
+      toolCalls.map(([name, config]) => [
+        name as string,
+        (config as { annotations: { destructiveHint: boolean } }).annotations,
+      ]),
     );
     expect(byName.get('activate_subscription')?.destructiveHint).toBe(true);
     expect(byName.get('update_subscription')?.destructiveHint).toBe(true);
