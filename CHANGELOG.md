@@ -4,6 +4,12 @@ All notable changes to `mcp` will be documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [10.19.1] - 2026-12-29
+
+### Refactoring
+
+- refactor(tools): move the annotated tool registration into mcp-core (#558)
+
 ## [10.19.0] - 2026-12-29
 
 ### Features
