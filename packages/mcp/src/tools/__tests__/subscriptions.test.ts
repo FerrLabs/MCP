@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createToolHarness, lastRequest, makeResponse, mockFetch } from './harness.js';
 import { registerSubscriptionsTools } from '../subscriptions.js';
 
@@ -71,18 +74,24 @@ describe('subscriptions tools', () => {
     },
   );
 
-  it.each(['activate_subscription', 'update_subscription', 'cancel_subscription'])(
-    '%s does not offer a product the API rejects',
-    (tool) => {
-      const schema = vi
-        .mocked(harness.server.tool)
-        .mock.calls.find(([name]) => name === tool)?.[2] as unknown as {
-        product: { options: string[] };
-      };
+  it('does not offer a product the API rejects', async () => {
+    const server = new McpServer({ name: 'test', version: '0.0.0' });
+    registerSubscriptionsTools(server);
+    const client = new Client({ name: 'test', version: '0.0.0' });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
 
-      expect(schema.product.options).toEqual(['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet']);
-    },
-  );
+    const { tools } = await client.listTools();
+
+    const offered = tools.flatMap((tool) => {
+      const product = tool.inputSchema.properties?.product as { enum: string[] } | undefined;
+      return product ? [product.enum] : [];
+    });
+    expect(offered).toEqual(
+      Array.from({ length: 3 }, () => ['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet']),
+    );
+    await client.close();
+  });
 
   it('propagates API errors rather than reporting success', async () => {
     mockFetch.mockResolvedValue(makeResponse({ message: 'billing info required' }, 402));

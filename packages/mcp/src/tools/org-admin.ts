@@ -15,21 +15,23 @@ interface Org {
 export interface OrgOverview {
   org: Org;
   member_count: number;
-  active_subscriptions: Array<{ product: string; tier: string; status: string }>;
-  pending_invites: number;
-  recent_activity_count: number;
-}
-
-export interface OrgUsage {
-  org_slug: string;
-  period: { from: string; to: string };
-  per_product: Array<{
+  active_subscription_count: number;
+  trialing_subscription_count: number;
+  products: Array<{
     product: string;
-    metric: string;
-    used: number;
-    limit: number | null;
+    tier: string;
+    status: string;
+    trial_ends_at: string | null;
   }>;
 }
+
+export type OrgUsage = Record<
+  string,
+  {
+    product: string;
+    metrics: Array<{ key: string; label: string; current: number; cap: number | null }>;
+  }
+>;
 
 interface OrgMember {
   user_id: string;
@@ -59,12 +61,12 @@ interface AuditEntry {
 
 interface Team {
   id: string;
-  org_id: string;
   name: string;
-  description: string | null;
+  accent: string;
   member_count: number;
   created_at: string;
-  updated_at: string;
+  members: Array<{ user_id: string; email: string; display_name: string | null }>;
+  products: string[];
 }
 
 function orgBase(slug: string): string {
@@ -280,12 +282,12 @@ export function registerOrgAdminTools(server: McpServer) {
         .optional()
         .describe('Ignored by the API: teams have no description.'),
     },
-    async ({ org_slug, name, description }) => {
+    async ({ org_slug, name }) => {
       const token = await getToken();
       const team = await apiRequest<Team>(`${orgBase(org_slug)}/teams`, {
         token,
         method: 'POST',
-        body: { name, description: description ?? null },
+        body: { name },
       });
       return { content: [{ type: 'text' as const, text: toToolText(team) }] };
     },
@@ -305,15 +307,11 @@ export function registerOrgAdminTools(server: McpServer) {
         .optional()
         .describe('Ignored by the API: teams have no description.'),
     },
-    async ({ org_slug, team_id, ...patch }) => {
+    async ({ org_slug, team_id, name }) => {
       const token = await getToken();
-      const body: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(patch)) {
-        if (v !== undefined) body[k] = v;
-      }
       const team = await apiRequest<Team>(
         `${orgBase(org_slug)}/teams/${encodeURIComponent(team_id)}`,
-        { token, method: 'PATCH', body },
+        { token, method: 'PATCH', body: { name } },
       );
       return { content: [{ type: 'text' as const, text: toToolText(team) }] };
     },
