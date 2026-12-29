@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createToolHarness, lastRequest, makeResponse, mockFetch } from './harness.js';
 import { registerSubscriptionsTools } from '../subscriptions.js';
 
@@ -53,47 +53,36 @@ describe('subscriptions tools', () => {
     expect(req.body).toEqual({ tier: 'team' });
   });
 
-  it('cancel_subscription defaults to cancelling at period end without a query string', async () => {
-    mockFetch.mockResolvedValue(makeResponse(undefined, 204));
+  it.each([{}, { immediate: true }, { immediate: false }])(
+    'cancel_subscription with %j deletes without a query and reports an immediate cancel',
+    async (args) => {
+      mockFetch.mockResolvedValue(makeResponse(undefined, 204));
 
-    const result = await harness.call('cancel_subscription', {
-      org_slug: 'acme',
-      product: 'ferrfleet',
-    });
+      const result = await harness.call('cancel_subscription', {
+        org_slug: 'acme',
+        product: 'ferrfleet',
+        ...args,
+      });
 
-    const req = lastRequest();
-    expect(req.url).toMatch(/\/orgs\/acme\/subscriptions\/ferrfleet$/);
-    expect(req.method).toBe('DELETE');
-    expect(result.content[0].text).toBe(
-      'Subscription ferrfleet on acme set to cancel at period end.',
-    );
-  });
+      const req = lastRequest();
+      expect(req.url).toMatch(/\/orgs\/acme\/subscriptions\/ferrfleet$/);
+      expect(req.method).toBe('DELETE');
+      expect(result.content[0].text).toBe('Subscription ferrfleet on acme canceled.');
+    },
+  );
 
-  it('cancel_subscription with immediate=true adds the query and says so', async () => {
-    mockFetch.mockResolvedValue(makeResponse(undefined, 204));
+  it.each(['activate_subscription', 'update_subscription', 'cancel_subscription'])(
+    '%s does not offer a product the API rejects',
+    (tool) => {
+      const schema = vi
+        .mocked(harness.server.tool)
+        .mock.calls.find(([name]) => name === tool)?.[2] as unknown as {
+        product: { options: string[] };
+      };
 
-    const result = await harness.call('cancel_subscription', {
-      org_slug: 'acme',
-      product: 'ferrfleet',
-      immediate: true,
-    });
-
-    expect(lastRequest().url).toMatch(/\/subscriptions\/ferrfleet\?immediate=true$/);
-    expect(result.content[0].text).toBe('Subscription ferrfleet on acme cancelled immediately.');
-  });
-
-  it('cancel_subscription with immediate=false does not cut off immediately', async () => {
-    mockFetch.mockResolvedValue(makeResponse(undefined, 204));
-
-    const result = await harness.call('cancel_subscription', {
-      org_slug: 'acme',
-      product: 'ferrlens',
-      immediate: false,
-    });
-
-    expect(lastRequest().url).not.toContain('immediate');
-    expect(result.content[0].text).toContain('set to cancel at period end');
-  });
+      expect(schema.product.options).toEqual(['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet']);
+    },
+  );
 
   it('propagates API errors rather than reporting success', async () => {
     mockFetch.mockResolvedValue(makeResponse({ message: 'billing info required' }, 402));

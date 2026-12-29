@@ -107,10 +107,10 @@ FerrFlow CLI-specific tools (`dry_run`, `validate_config`, `read_config`, `read_
 
 Tools are not the only surface. A resource is content a client attaches once and keeps, instead of spending a turn on a tool call and leaving a blob in the transcript.
 
-| Server          | Resource                         | What it holds                                                                    |
-| --------------- | -------------------------------- | -------------------------------------------------------------------------------- |
-| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/overview` | member count, active subscriptions per product, pending invites, recent activity |
-| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/usage`    | current-period metered usage per product, with the tier limit                    |
+| Server          | Resource                         | What it holds                                                        |
+| --------------- | -------------------------------- | -------------------------------------------------------------------- |
+| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/overview` | member count, active and trialing subscriptions per product          |
+| `@ferrlabs/mcp` | `ferrlabs://org/{slug}/usage`    | usage metrics and caps per product (current values are zero for now) |
 
 The org resources enumerate themselves, so a client can browse them. Resource handlers call the same fetch functions the tools use, so a path is defined once. Capabilities are declared by the SDK when a resource or prompt is registered, so a server that exposes neither advertises neither. The product servers document their own resources and prompts in their repos.
 
