@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createToolHarness, lastRequest, makeResponse, mockFetch } from './harness.js';
 import { registerSubscriptionsTools } from '../subscriptions.js';
 
@@ -53,46 +56,41 @@ describe('subscriptions tools', () => {
     expect(req.body).toEqual({ tier: 'team' });
   });
 
-  it('cancel_subscription defaults to cancelling at period end without a query string', async () => {
-    mockFetch.mockResolvedValue(makeResponse(undefined, 204));
+  it.each([{}, { immediate: true }, { immediate: false }])(
+    'cancel_subscription with %j deletes without a query and reports an immediate cancel',
+    async (args) => {
+      mockFetch.mockResolvedValue(makeResponse(undefined, 204));
 
-    const result = await harness.call('cancel_subscription', {
-      org_slug: 'acme',
-      product: 'ferrfleet',
+      const result = await harness.call('cancel_subscription', {
+        org_slug: 'acme',
+        product: 'ferrfleet',
+        ...args,
+      });
+
+      const req = lastRequest();
+      expect(req.url).toMatch(/\/orgs\/acme\/subscriptions\/ferrfleet$/);
+      expect(req.method).toBe('DELETE');
+      expect(result.content[0].text).toBe('Subscription ferrfleet on acme canceled.');
+    },
+  );
+
+  it('does not offer a product the API rejects', async () => {
+    const server = new McpServer({ name: 'test', version: '0.0.0' });
+    registerSubscriptionsTools(server);
+    const client = new Client({ name: 'test', version: '0.0.0' });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
+
+    const { tools } = await client.listTools();
+
+    const offered = tools.flatMap((tool) => {
+      const product = tool.inputSchema.properties?.product as { enum: string[] } | undefined;
+      return product ? [product.enum] : [];
     });
-
-    const req = lastRequest();
-    expect(req.url).toMatch(/\/orgs\/acme\/subscriptions\/ferrfleet$/);
-    expect(req.method).toBe('DELETE');
-    expect(result.content[0].text).toBe(
-      'Subscription ferrfleet on acme set to cancel at period end.',
+    expect(offered).toEqual(
+      Array.from({ length: 3 }, () => ['ferrvault', 'ferrtrack', 'ferrgrowth', 'ferrfleet']),
     );
-  });
-
-  it('cancel_subscription with immediate=true adds the query and says so', async () => {
-    mockFetch.mockResolvedValue(makeResponse(undefined, 204));
-
-    const result = await harness.call('cancel_subscription', {
-      org_slug: 'acme',
-      product: 'ferrfleet',
-      immediate: true,
-    });
-
-    expect(lastRequest().url).toMatch(/\/subscriptions\/ferrfleet\?immediate=true$/);
-    expect(result.content[0].text).toBe('Subscription ferrfleet on acme cancelled immediately.');
-  });
-
-  it('cancel_subscription with immediate=false does not cut off immediately', async () => {
-    mockFetch.mockResolvedValue(makeResponse(undefined, 204));
-
-    const result = await harness.call('cancel_subscription', {
-      org_slug: 'acme',
-      product: 'ferrlens',
-      immediate: false,
-    });
-
-    expect(lastRequest().url).not.toContain('immediate');
-    expect(result.content[0].text).toContain('set to cancel at period end');
+    await client.close();
   });
 
   it('propagates API errors rather than reporting success', async () => {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface Org {
   id: string;
@@ -15,21 +16,23 @@ interface Org {
 export interface OrgOverview {
   org: Org;
   member_count: number;
-  active_subscriptions: Array<{ product: string; tier: string; status: string }>;
-  pending_invites: number;
-  recent_activity_count: number;
-}
-
-export interface OrgUsage {
-  org_slug: string;
-  period: { from: string; to: string };
-  per_product: Array<{
+  active_subscription_count: number;
+  trialing_subscription_count: number;
+  products: Array<{
     product: string;
-    metric: string;
-    used: number;
-    limit: number | null;
+    tier: string;
+    status: string;
+    trial_ends_at: string | null;
   }>;
 }
+
+export type OrgUsage = Record<
+  string,
+  {
+    product: string;
+    metrics: Array<{ key: string; label: string; current: number; cap: number | null }>;
+  }
+>;
 
 interface OrgMember {
   user_id: string;
@@ -59,12 +62,12 @@ interface AuditEntry {
 
 interface Team {
   id: string;
-  org_id: string;
   name: string;
-  description: string | null;
+  accent: string;
   member_count: number;
   created_at: string;
-  updated_at: string;
+  members: Array<{ user_id: string; email: string; display_name: string | null }>;
+  products: string[];
 }
 
 function orgBase(slug: string): string {
@@ -82,7 +85,8 @@ export async function fetchOrgUsage(orgSlug: string): Promise<OrgUsage> {
 }
 
 export function registerOrgAdminTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'get_org',
     'Get a single FerrLabs organization by slug.',
     {
@@ -95,9 +99,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_org',
-    'Patch an organization — rename it or change its slug. Slug changes propagate everywhere; double-check before doing it on a live org.',
+    'Rename an organization or change its slug. A new slug changes the URLs and API paths of the organization. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Current organization slug'),
       name: z.string().min(1).max(100).optional(),
@@ -123,9 +128,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'get_org_overview',
-    'High-level dashboard view of an organization — member count, active subscriptions per product, pending invites, recent activity volume.',
+    'Summary of an organization: member count, number of active and trialing subscriptions, and the tier and status of each subscribed product.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
     },
@@ -135,9 +141,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'get_org_usage',
-    'Current-period metered usage across all products for an org (FerrGrowth visits/bandwidth, FerrFleet runs, etc.) with limits per tier.',
+    'Usage metrics and caps per product for an organization. The API does not collect usage yet, so current values are always zero.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
     },
@@ -147,9 +154,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'list_org_audit',
-    'Recent audit log for an organization — member changes, subscription updates, sensitive admin actions.',
+    'Recent audit log entries of an organization, such as subscription and team changes. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       limit: z
@@ -179,9 +187,10 @@ export function registerOrgAdminTools(server: McpServer) {
   // Members
   // --------------------------------------------------------------------------
 
-  server.tool(
+  registerTool(
+    server,
     'list_org_members',
-    'Members of an organization with their roles. Useful to look up a user_id before assigning issues or granting team membership.',
+    'List the members of an organization with their user ids and roles.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
     },
@@ -192,7 +201,8 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'invite_org_member',
     'Invite someone by email to join an organization with a specific role. Requires the admin or owner role. The invitee receives an email valid for 14 days and appears in list_org_members once they accept; until then the invitation is pending.',
     {
@@ -214,9 +224,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_org_member_role',
-    "Change a member's role inside an organization. Promoting to owner requires the caller to be an owner.",
+    'Change the role of a member inside an organization. Requires the owner role. Signs the member out of all active sessions.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       user_id: z.string().min(1).describe('User id of the member to update'),
@@ -232,9 +243,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'remove_org_member',
-    'Remove a user from an organization. Irreversible; the user can be re-invited.',
+    'Remove a user from an organization and revoke the organization tokens tied to them. The user can be invited again. Requires the admin or owner role. You cannot remove yourself or the last owner.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       user_id: z.string().min(1).describe('User id of the member to remove'),
@@ -255,9 +267,10 @@ export function registerOrgAdminTools(server: McpServer) {
   // Teams
   // --------------------------------------------------------------------------
 
-  server.tool(
+  registerTool(
+    server,
     'list_teams',
-    'List teams (sub-groups) inside an organization. Teams are used for fine-grained permissions and assignee groups.',
+    'List the teams of an organization with their members and products.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
     },
@@ -268,51 +281,59 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'create_team',
-    'Create a new team inside an organization. Teams start empty — add members with add_team_member.',
+    'Create an empty team inside an organization. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       name: z.string().min(1).max(100),
-      description: z.string().max(500).optional(),
+      description: z
+        .string()
+        .max(500)
+        .optional()
+        .describe('Ignored by the API: teams have no description.'),
     },
-    async ({ org_slug, name, description }) => {
+    async ({ org_slug, name }) => {
       const token = await getToken();
       const team = await apiRequest<Team>(`${orgBase(org_slug)}/teams`, {
         token,
         method: 'POST',
-        body: { name, description: description ?? null },
+        body: { name },
       });
       return { content: [{ type: 'text' as const, text: toToolText(team) }] };
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'update_team',
-    'Patch a team — rename or change description.',
+    'Rename a team. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       team_id: z.string().min(1).describe('Team id'),
       name: z.string().min(1).max(100).optional(),
-      description: z.string().max(500).nullable().optional(),
+      description: z
+        .string()
+        .max(500)
+        .nullable()
+        .optional()
+        .describe('Ignored by the API: teams have no description.'),
     },
-    async ({ org_slug, team_id, ...patch }) => {
+    async ({ org_slug, team_id, name }) => {
       const token = await getToken();
-      const body: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(patch)) {
-        if (v !== undefined) body[k] = v;
-      }
       const team = await apiRequest<Team>(
         `${orgBase(org_slug)}/teams/${encodeURIComponent(team_id)}`,
-        { token, method: 'PATCH', body },
+        { token, method: 'PATCH', body: { name } },
       );
       return { content: [{ type: 'text' as const, text: toToolText(team) }] };
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'delete_team',
-    'Delete a team. Members of the team are NOT removed from the org; they just lose team-scoped permissions.',
+    'Delete a team. Its members stay in the organization. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       team_id: z.string().min(1).describe('Team id'),
@@ -327,9 +348,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'add_team_member',
-    'Add a user (already an org member) to a team.',
+    'Add a member of the organization to a team. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       team_id: z.string().min(1).describe('Team id'),
@@ -345,9 +367,10 @@ export function registerOrgAdminTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'remove_team_member',
-    'Remove a user from a team. The user remains an org member.',
+    'Remove a user from a team. The user stays in the organization. Requires the admin or owner role.',
     {
       org_slug: z.string().min(1).describe('Organization slug'),
       team_id: z.string().min(1).describe('Team id'),

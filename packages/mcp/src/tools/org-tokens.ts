@@ -7,6 +7,7 @@ import {
   secretRevealRefusal,
   toToolText,
 } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface OrgToken {
   id: string;
@@ -32,7 +33,8 @@ function tokensBase(orgSlug: string): string {
 }
 
 export function registerOrgTokenTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'list_org_tokens',
     'List the API tokens of an organization (prefix, scopes, creator, last use, revoked). Never returns the secret.',
     {
@@ -45,7 +47,8 @@ export function registerOrgTokenTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'create_org_token',
     'Create an organization API token (admin or owner). Disabled unless FERRLABS_MCP_ALLOW_TOKEN_REVEAL=1, because the API shows the secret exactly once and returning it here writes it into the conversation transcript.',
     {
@@ -94,7 +97,8 @@ export function registerOrgTokenTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'revoke_org_token',
     'Revoke an organization API token by id (admin or owner). Irreversible; anything using it loses access.',
     {

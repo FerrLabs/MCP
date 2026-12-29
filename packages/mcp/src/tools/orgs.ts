@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, getToken, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface OrgWithMemberCount {
   id: string;
@@ -30,7 +31,8 @@ export async function listOrgSlugs(): Promise<string[]> {
 }
 
 export function registerOrgsTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'list_orgs',
     'List FerrLabs organizations the authenticated user belongs to',
     {},
@@ -42,7 +44,8 @@ export function registerOrgsTools(server: McpServer) {
     },
   );
 
-  server.tool(
+  registerTool(
+    server,
     'list_projects',
     'List projects inside a FerrLabs organization',
     {

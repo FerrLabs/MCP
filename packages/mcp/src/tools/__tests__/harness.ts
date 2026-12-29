@@ -26,7 +26,7 @@ export function makeResponse(body: unknown, status = 200): Response {
 export function createToolHarness() {
   const handlers = new Map<string, Handler>();
   const server = {
-    tool: vi.fn((name: string, _desc: string, _schema: unknown, handler: Handler) => {
+    registerTool: vi.fn((name: string, _config: unknown, handler: Handler) => {
       handlers.set(name, handler);
     }),
   } as unknown as McpServer;

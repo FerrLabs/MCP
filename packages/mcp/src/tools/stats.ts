@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { apiRequest, toToolText } from '@ferrlabs/mcp-core';
+import { registerTool } from '../register-tool.js';
 
 interface PublicStats {
   total_releases: number;
@@ -15,7 +16,8 @@ interface HealthResponse {
 }
 
 export function registerStatsTools(server: McpServer) {
-  server.tool(
+  registerTool(
+    server,
     'get_stats',
     'Get public FerrLabs usage statistics (releases cut, repos using FerrFlow, commits analyzed)',
     {},
@@ -32,7 +34,7 @@ export function registerStatsTools(server: McpServer) {
     },
   );
 
-  server.tool('health_check', 'Check FerrLabs API health status', {}, async () => {
+  registerTool(server, 'health_check', 'Check FerrLabs API health status', {}, async () => {
     const health = await apiRequest<HealthResponse>('/health');
     return {
       content: [

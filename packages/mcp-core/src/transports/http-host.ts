@@ -1,3 +1,5 @@
+import { trimTrailing } from '../trim.js';
+
 const LOOPBACK_HOSTNAMES = ['127.0.0.1', 'localhost', '[::1]'];
 
 class HttpConfigError extends Error {
@@ -9,6 +11,7 @@ class HttpConfigError extends Error {
 
 export interface PublicEndpoint {
   publicUrl: string;
+  pathPrefix: string;
   allowedHosts: string[];
 }
 
@@ -25,6 +28,26 @@ export function isHostAllowed(hostHeader: string | undefined, allowedHosts: stri
   if (!hostHeader) return false;
   const hostname = hostnameOf(hostHeader);
   return hostname !== undefined && allowedHosts.includes(hostname);
+}
+
+export function resourceOrigin(
+  hostHeader: string | undefined,
+  { publicUrl, allowedHosts }: PublicEndpoint,
+): string {
+  const hostname = hostHeader === undefined ? undefined : hostnameOf(hostHeader);
+  if (hostname === undefined || !allowedHosts.includes(hostname)) return publicUrl;
+  const url = new URL(publicUrl);
+  url.hostname = hostname;
+  return url.origin;
+}
+
+export type ResourceSuffix = '' | '/mcp';
+
+export function resourceSuffix(path: string, pathPrefix: string): ResourceSuffix | undefined {
+  const prefixed = path === pathPrefix || path.startsWith(`${pathPrefix}/`);
+  const rest = prefixed ? path.slice(pathPrefix.length) : path;
+  if (rest === '' || rest === '/') return '';
+  return rest === '/mcp' ? rest : undefined;
 }
 
 function isLoopback(bindHost: string): boolean {
@@ -66,6 +89,7 @@ export function resolvePublicEndpoint(opts: {
     const url = parsePublicUrl(opts.publicUrl);
     return {
       publicUrl: url.origin,
+      pathPrefix: trimTrailing(url.pathname, '/'),
       allowedHosts: explicitHosts.length > 0 ? explicitHosts : [url.hostname],
     };
   }
@@ -73,6 +97,7 @@ export function resolvePublicEndpoint(opts: {
   if (isLoopback(opts.bindHost)) {
     return {
       publicUrl: `http://127.0.0.1:${opts.port}`,
+      pathPrefix: '',
       allowedHosts: explicitHosts.length > 0 ? explicitHosts : LOOPBACK_HOSTNAMES,
     };
   }

@@ -5,7 +5,7 @@ process.env.FERRLABS_API_TOKEN = 'test-token';
 
 const handlers = new Map<string, (params: Record<string, unknown>) => Promise<unknown>>();
 const mockServer = {
-  tool: vi.fn((name, _desc, _schema, handler) => {
+  registerTool: vi.fn((name, _config, handler) => {
     handlers.set(name, handler);
   }),
 } as unknown as McpServer;
