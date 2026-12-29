@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ferrfleet": {
+      "type": "http",
+      "url": "https://mcp.ferrfleet.com/mcp"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ferrfleet",
+  "displayName": "FerrFleet",
+  "version": "1.0.0",
+  "description": "Connect Claude to FerrFleet: agents, runs, workflows and event rules.",
+  "author": {
+    "name": "FerrLabs",
+    "email": "contact@ferrlabs.com",
+    "url": "https://ferrlabs.com"
+  },
+  "homepage": "https://github.com/FerrLabs/FerrFleet/tree/main/mcp",
+  "repository": "https://github.com/FerrLabs/FerrFleet",
+  "license": "MPL-2.0",
+  "keywords": ["ferrfleet", "mcp"],
+  "icon": "./icon.svg",
+  "documentationUrl": "https://github.com/FerrLabs/FerrFleet/tree/main/mcp",
+  "supportUrl": "https://ferrlabs.com/contact/",
+  "privacyPolicyUrl": "https://ferrlabs.com/privacy/"
+}

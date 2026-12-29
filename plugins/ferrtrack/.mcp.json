@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ferrtrack": {
+      "type": "http",
+      "url": "https://mcp.ferrtrack.com/mcp"
+    }
+  }
+}

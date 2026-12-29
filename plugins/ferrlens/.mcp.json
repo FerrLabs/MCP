@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ferrlens": {
+      "command": "npx",
+      "args": ["-y", "@ferrlens/mcp@10.13.14"]
+    }
+  }
+}
