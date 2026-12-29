@@ -1,6 +1,6 @@
 # FerrLabs
 
-Connects Claude to the FerrLabs MCP server at `https://mcp.ferrlabs.com/mcp`, so you can look up and manage your FerrLabs organizations, members, teams and subscriptions, and list projects, FerrTrack issues, FerrVault vaults and API token metadata.
+Connects Claude to the FerrLabs MCP server at `https://mcp.ferrlabs.com`, so you can look up and manage your FerrLabs organizations, members, teams and subscriptions, and list projects, FerrTrack issues, FerrVault vaults and API token metadata.
 
 ## Setup
 
@@ -16,7 +16,7 @@ Then run `/mcp`, select the `ferrlabs` server and authenticate. You are sent to 
 ## Examples
 
 - "Which FerrLabs organizations am I in, and who are the admins of acme?"
-- "Show this month's usage against the plan limits for acme."
+- "Which products is acme subscribed to, and on which tier?"
 - "List the open FerrTrack issues in the website project of acme."
 
 ## What it runs and sends

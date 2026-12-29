@@ -24,7 +24,7 @@ variable to set up front.
 
 ## Claude Code plugin
 
-Connects Claude Code to the hosted server at `https://mcp.ferrlabs.com/mcp`, with nothing to install locally:
+Connects Claude Code to the hosted server at `https://mcp.ferrlabs.com`, with nothing to install locally:
 
 ```
 /plugin marketplace add FerrLabs/MCP
