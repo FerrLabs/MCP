@@ -263,7 +263,7 @@ describe('startHttpServer', () => {
     });
     expect(res.status).toBe(401);
     expect(res.wwwAuthenticate).toContain(
-      'resource_metadata="https://mcp.ferrlabs.test/.well-known/oauth-protected-resource"',
+      'resource_metadata="https://mcp.ferrlabs.test/.well-known/oauth-protected-resource/mcp"',
     );
   });
 

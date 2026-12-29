@@ -9,9 +9,15 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { runWithAuthContext } from '../auth/context.js';
 import { createBearerValidator, type BearerValidator } from '../auth/validate.js';
-import { isHostAllowed, resolvePublicEndpoint } from './http-host.js';
+import {
+  isHostAllowed,
+  resolvePublicEndpoint,
+  resourceOrigin,
+  resourceSuffix,
+} from './http-host.js';
 
 const MAX_BODY_BYTES = 1_000_000;
+const METADATA_PATH = '/.well-known/oauth-protected-resource';
 
 function extractBearer(req: IncomingMessage): string | undefined {
   const header = req.headers['authorization'];
@@ -139,22 +145,20 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
   const bindAll = process.env.FERRLABS_MCP_BIND_ALL === '1';
   const host = defaultBindHost(opts.host, bindAll);
   const allowedOrigins = parseList(process.env.FERRLABS_MCP_ALLOWED_ORIGINS);
-  const { publicUrl, allowedHosts } = resolvePublicEndpoint({
+  const endpoint = resolvePublicEndpoint({
     publicUrl: opts.publicUrl ?? process.env.FERRLABS_MCP_PUBLIC_URL,
     allowedHosts: parseList(process.env.FERRLABS_MCP_ALLOWED_HOSTS),
     bindHost: host,
     port,
   });
+  const { publicUrl, pathPrefix, allowedHosts } = endpoint;
   const authServer =
     opts.authorizationServer ?? process.env.FERRLABS_AUTH_URL ?? 'https://api.ferrlabs.com';
   const validateBearer = opts.validateBearer ?? createBearerValidator(authServer);
   const transports = new Map<string, StreamableHTTPServerTransport>();
 
-  function sendUnauthorized(res: ServerResponse): void {
-    const { wwwAuthenticate, body } = unauthorizedChallenge(
-      `${publicUrl}/.well-known/oauth-protected-resource`,
-      scopes,
-    );
+  function sendUnauthorized(res: ServerResponse, metadataUrl: string): void {
+    const { wwwAuthenticate, body } = unauthorizedChallenge(metadataUrl, scopes);
     res.writeHead(401, {
       'Content-Type': 'application/json',
       'WWW-Authenticate': wwwAuthenticate,
@@ -162,11 +166,11 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     res.end(body);
   }
 
-  function sendResourceMetadata(res: ServerResponse): void {
+  function sendResourceMetadata(res: ServerResponse, resource: string): void {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(
       JSON.stringify({
-        resource: publicUrl,
+        resource,
         authorization_servers: [authServer],
         ...(scopes.length > 0 ? { scopes_supported: scopes } : {}),
         bearer_methods_supported: ['header'],
@@ -197,17 +201,21 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     return { transport, disposable: stateless ? { server, transport } : undefined };
   }
 
-  async function handleMcpRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  async function handleMcpRequest(
+    req: IncomingMessage,
+    res: ServerResponse,
+    metadataUrl: string,
+  ): Promise<void> {
     const bearerToken = extractBearer(req);
     if (!bearerToken && requireBearer) {
-      sendUnauthorized(res);
+      sendUnauthorized(res, metadataUrl);
       return;
     }
 
     if (bearerToken) {
       const verdict = await validateBearer(bearerToken);
       if (verdict === 'invalid') {
-        sendUnauthorized(res);
+        sendUnauthorized(res, metadataUrl);
         return;
       }
       if (verdict === 'unavailable') {
@@ -284,12 +292,19 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
       return;
     }
 
-    if (url === '/.well-known/oauth-protected-resource') {
-      sendResourceMetadata(res);
-      return;
+    const origin = resourceOrigin(req.headers.host, endpoint);
+    if (url.startsWith(METADATA_PATH)) {
+      const suffix = resourceSuffix(url.slice(METADATA_PATH.length), pathPrefix);
+      if (suffix !== undefined) {
+        sendResourceMetadata(res, `${origin}${pathPrefix}${suffix}`);
+        return;
+      }
     }
-    if (url === '/mcp' || url.startsWith('/mcp?')) {
-      handleMcpRequest(req, res).catch((err) => {
+    const [path = ''] = url.split('?', 1);
+    const suffix = resourceSuffix(path, pathPrefix);
+    if (suffix !== undefined) {
+      const metadataUrl = `${origin}${METADATA_PATH}${pathPrefix}${suffix}`;
+      handleMcpRequest(req, res, metadataUrl).catch((err) => {
         if (!res.headersSent) {
           const status = err instanceof PayloadTooLargeError ? 413 : 500;
           res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -308,7 +323,7 @@ export async function startHttpServer(opts: HttpServerOptions): Promise<Server> 
     httpServer.once('error', reject);
     httpServer.listen(port, host, () => {
       console.error(
-        `ferrlabs-mcp HTTP transport listening on http://${host}:${port}/mcp, advertised as ${publicUrl}`,
+        `ferrlabs-mcp HTTP transport listening on http://${host}:${port}, advertised as ${publicUrl}${pathPrefix}`,
       );
       resolve();
     });
