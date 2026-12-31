@@ -1,6 +1,6 @@
 # FerrVault
 
-Connects Claude to the FerrVault MCP server at `https://mcp.ferrvault.com/mcp`, so you can manage vaults, environments, secrets and secret requests.
+Connects Claude to the FerrVault MCP server at `https://mcp.ferrvault.com`, so you can manage vaults, environments, secrets and secret requests.
 
 ## Setup
 

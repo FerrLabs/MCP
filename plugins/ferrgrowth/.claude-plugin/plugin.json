@@ -1,7 +1,7 @@
 {
   "name": "ferrgrowth",
   "displayName": "FerrGrowth",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Connect Claude to FerrGrowth: sites, pages, forms, analytics and SEO audits.",
   "author": {
     "name": "FerrLabs",

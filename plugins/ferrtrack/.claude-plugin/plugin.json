@@ -1,7 +1,7 @@
 {
   "name": "ferrtrack",
   "displayName": "FerrTrack",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Connect Claude to FerrTrack: issues, comments, cycles, milestones and projects.",
   "author": {
     "name": "FerrLabs",

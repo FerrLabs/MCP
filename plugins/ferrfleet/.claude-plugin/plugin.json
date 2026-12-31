@@ -1,7 +1,7 @@
 {
   "name": "ferrfleet",
   "displayName": "FerrFleet",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Connect Claude to FerrFleet: agents, runs, workflows and event rules.",
   "author": {
     "name": "FerrLabs",

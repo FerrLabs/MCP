@@ -1,6 +1,6 @@
 # FerrFleet
 
-Connects Claude to the FerrFleet MCP server at `https://mcp.ferrfleet.com/mcp`, so you can manage agents, runs, workflows, connectors and event rules.
+Connects Claude to the FerrFleet MCP server at `https://mcp.ferrfleet.com`, so you can manage agents, runs, workflows, connectors and event rules.
 
 ## Setup
 
