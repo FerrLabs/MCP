@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { spawn } from 'node:child_process';
 import { platform } from 'node:os';
-import { assertCredentialTarget, UntrustedApiHostError } from '../api-client.js';
+import { assertCredentialTarget, UntrustedApiHostError } from '../credential-target.js';
 import { fetchWithTimeout } from '../http.js';
 
 const AUTH_BASE = process.env.FERRLABS_AUTH_URL ?? 'https://auth.ferrlabs.com';
