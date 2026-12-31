@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { assertCredentialTarget } from '../api-client.js';
+import { assertCredentialTarget } from '../credential-target.js';
 import { fetchWithTimeout } from '../http.js';
 import { trimTrailing } from '../trim.js';
 
