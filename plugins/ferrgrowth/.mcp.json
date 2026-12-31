@@ -2,7 +2,7 @@
   "mcpServers": {
     "ferrgrowth": {
       "type": "http",
-      "url": "https://mcp.ferrgrowth.com/mcp"
+      "url": "https://mcp.ferrgrowth.com"
     }
   }
 }

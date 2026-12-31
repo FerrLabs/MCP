@@ -1,6 +1,6 @@
 # FerrGrowth
 
-Connects Claude to the FerrGrowth MCP server at `https://mcp.ferrgrowth.com/mcp`, so you can manage sites, pages, blog posts, forms, contacts and redirects, read analytics and run SEO audits.
+Connects Claude to the FerrGrowth MCP server at `https://mcp.ferrgrowth.com`, so you can manage sites, pages, blog posts, forms, contacts and redirects, read analytics and run SEO audits.
 
 ## Setup
 

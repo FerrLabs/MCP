@@ -1,6 +1,6 @@
 # FerrTrack
 
-Connects Claude to the FerrTrack MCP server at `https://mcp.ferrtrack.com/mcp`, so you can work with issues, comments, cycles, milestones, dependencies and projects, and start agent runs from an issue.
+Connects Claude to the FerrTrack MCP server at `https://mcp.ferrtrack.com`, so you can work with issues, comments, cycles, milestones, dependencies and projects, and start agent runs from an issue.
 
 ## Setup
 

@@ -1,7 +1,7 @@
 {
   "name": "ferrvault",
   "displayName": "FerrVault",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Connect Claude to FerrVault: vaults, environments, secrets and secret requests.",
   "author": {
     "name": "FerrLabs",
