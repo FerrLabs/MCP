@@ -4,6 +4,12 @@ All notable changes to `mcp` will be documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [10.20.1] - 2026-12-31
+
+### Bug Fixes
+
+- fix(plugin): connect hosted plugins to the root MCP URL (#561)
+
 ## [10.20.0] - 2026-12-31
 
 ### Features
