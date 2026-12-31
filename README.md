@@ -72,10 +72,10 @@ Create the token from `app.ferrlabs.com` → Settings → API Tokens. It's forwa
 
 ## Remote connector
 
-The hosted server lives at `https://mcp.ferrlabs.com/mcp`: Streamable HTTP with OAuth sign-in, nothing to install and no token to create.
+The hosted server lives at `https://mcp.ferrlabs.com`: Streamable HTTP with OAuth sign-in, nothing to install and no token to create. `https://mcp.ferrlabs.com/mcp` works too.
 
 - **Claude (web and desktop):** Settings, Connectors, Add custom connector, then enter the URL and sign in.
-- **Claude Code:** `claude mcp add --transport http ferrlabs https://mcp.ferrlabs.com/mcp`, then run `/mcp` and authenticate.
+- **Claude Code:** `claude mcp add --transport http ferrlabs https://mcp.ferrlabs.com`, then run `/mcp` and authenticate.
 - **Other clients:** add a Streamable HTTP server with that URL. The client must support OAuth with dynamic client registration.
 
 Example prompts:
