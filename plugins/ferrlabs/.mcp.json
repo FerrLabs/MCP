@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ferrlabs": {
+      "type": "http",
+      "url": "https://mcp.ferrlabs.com"
+    }
+  }
+}

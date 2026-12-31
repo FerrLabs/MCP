@@ -1,0 +1,40 @@
+{
+  "name": "ferrlabs",
+  "description": "Claude plugins for the FerrLabs platform",
+  "owner": {
+    "name": "FerrLabs",
+    "email": "contact@ferrlabs.com"
+  },
+  "plugins": [
+    {
+      "name": "ferrlabs",
+      "source": "./plugins/ferrlabs",
+      "description": "Connect Claude to your FerrLabs organizations, teams, projects, subscriptions and docs."
+    },
+    {
+      "name": "ferrvault",
+      "source": "./plugins/ferrvault",
+      "description": "Connect Claude to FerrVault: vaults, environments, secrets and secret requests."
+    },
+    {
+      "name": "ferrtrack",
+      "source": "./plugins/ferrtrack",
+      "description": "Connect Claude to FerrTrack: issues, comments, cycles, milestones and projects."
+    },
+    {
+      "name": "ferrgrowth",
+      "source": "./plugins/ferrgrowth",
+      "description": "Connect Claude to FerrGrowth: sites, pages, forms, analytics and SEO audits."
+    },
+    {
+      "name": "ferrfleet",
+      "source": "./plugins/ferrfleet",
+      "description": "Connect Claude to FerrFleet: agents, runs, workflows and event rules."
+    },
+    {
+      "name": "ferrlens",
+      "source": "./plugins/ferrlens",
+      "description": "Connect Claude to FerrLens: DNS, email, HTTP, TLS certificate and SEO checks."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "ferrtrack",
+  "displayName": "FerrTrack",
+  "version": "1.0.0",
+  "description": "Connect Claude to FerrTrack: issues, comments, cycles, milestones and projects.",
+  "author": {
+    "name": "FerrLabs",
+    "email": "contact@ferrlabs.com",
+    "url": "https://ferrlabs.com"
+  },
+  "homepage": "https://github.com/FerrLabs/FerrTrack/tree/main/mcp",
+  "repository": "https://github.com/FerrLabs/FerrTrack",
+  "license": "MPL-2.0",
+  "keywords": ["ferrtrack", "mcp"],
+  "icon": "./icon.svg",
+  "documentationUrl": "https://github.com/FerrLabs/FerrTrack/tree/main/mcp",
+  "supportUrl": "https://ferrlabs.com/contact/",
+  "privacyPolicyUrl": "https://ferrlabs.com/privacy/"
+}

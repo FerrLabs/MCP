@@ -1,0 +1,19 @@
+{
+  "name": "ferrgrowth",
+  "displayName": "FerrGrowth",
+  "version": "1.0.0",
+  "description": "Connect Claude to FerrGrowth: sites, pages, forms, analytics and SEO audits.",
+  "author": {
+    "name": "FerrLabs",
+    "email": "contact@ferrlabs.com",
+    "url": "https://ferrlabs.com"
+  },
+  "homepage": "https://github.com/FerrLabs/FerrGrowth/tree/main/mcp",
+  "repository": "https://github.com/FerrLabs/FerrGrowth",
+  "license": "MPL-2.0",
+  "keywords": ["ferrgrowth", "mcp"],
+  "icon": "./icon.svg",
+  "documentationUrl": "https://github.com/FerrLabs/FerrGrowth/tree/main/mcp",
+  "supportUrl": "https://ferrlabs.com/contact/",
+  "privacyPolicyUrl": "https://ferrlabs.com/privacy/"
+}
